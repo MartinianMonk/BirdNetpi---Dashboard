@@ -8,6 +8,7 @@ A fixed, no-scroll dashboard for [BirdNET-Pi](https://github.com/mcguirepr89/Bir
 - Rotator for new / returning / heard-today birds, with a permanent name list (tap a name to open that bird)
 - 14 swipeable charts: activity by hour, 7-day heatmap, detections per day, top birds today, typical day vs today, top 10 all time, species per day, weekly rhythm, species per month, confidence spread, dawn chorus, species discovery, temperature and air today, activity by temperature (the last two need your own sensor)
 - Refresh button in the header
+- Pi status pill: floating window with temperature, memory, swap, CPU load, disk, Wi-Fi signal, power (under-voltage), uptime, biggest memory users and BirdNET service health. The pill's dot shows overall health (green / amber / red); the window refreshes every 5 s while open
 - Tap any photo for a full viewer with details and sound
 - Page colours follow the bird in the big photo; Dim button; Awake button (keeps the iPad screen on)
 - Up to 20 facts per bird from Wikipedia, cached 30 days

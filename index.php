@@ -93,6 +93,29 @@ body.dim #app{opacity:.45}
 .hmx span{width:30px;flex:none}
 .hmx u{flex:1;text-decoration:none;position:relative}
 .hmx u b{position:absolute;left:0;top:2px;font-size:9px;font-weight:400;color:var(--mut);white-space:nowrap}
+#bpi i{display:inline-block;width:8px;height:8px;border-radius:4px;background:#8a8a8a;margin-left:5px}
+#pistat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;z-index:60}
+#pistat.on{display:block}
+#picard{position:absolute;left:50%;top:50%;width:700px;margin-left:-350px;max-height:88%;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#pihead{font-family:Georgia,serif;font-size:22px;padding-right:40px}
+#pisum{font-size:12.5px;margin:4px 0 12px;color:var(--mut)}
+#piclose{position:absolute;right:12px;top:10px;width:34px;height:34px;border-radius:17px;border:0;background:var(--line);color:var(--txt);font-size:18px;cursor:pointer;-webkit-appearance:none}
+.pig{display:flex;flex-wrap:wrap;margin:0 -4px}
+.pim{width:25%;box-sizing:border-box;padding:0 4px;margin-bottom:8px}
+.pim>div{background:var(--bg);border-radius:10px;padding:8px 9px;height:84px}
+.pim .k{font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut)}
+.pim .v{font-size:20px;font-weight:600;margin-top:2px;white-space:nowrap}
+.pim .s{font-size:10.5px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pib{height:5px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
+.pib i{display:block;height:100%}
+.pi2{display:flex;margin-top:4px}
+.pi2>div{flex:1}
+.pi2>div+div{margin-left:14px}
+.pit{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut);margin-bottom:5px}
+.pir{display:flex;align-items:center;font-size:12px;height:22px}
+.pir span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pir b{font-weight:600;margin-left:8px}
+.pir u{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:8px;text-decoration:none}
 #brefresh{font-size:14px;line-height:1;padding:2px 9px}
 #cdots b.on{background:var(--acc)}
 .cw{display:flex;height:138px}
@@ -160,7 +183,7 @@ body.dim #app{opacity:.45}
   <div id="top">
     <div id="brand">BIRD WEATHER</div><div id="info"></div><div id="sp"></div>
     <div id="sensor"></div>
-    <button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="balert" class="hbtn">Alerts</button><button id="bsound" class="hbtn">Sound</button><button id="bdim" class="hbtn">Dim</button><button id="bawake" class="hbtn">Awake: off</button><span id="dot"></span>
+    <button id="bpi" class="hbtn" title="Raspberry Pi status">Pi<i></i></button><button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="balert" class="hbtn">Alerts</button><button id="bsound" class="hbtn">Sound</button><button id="bdim" class="hbtn">Dim</button><button id="bawake" class="hbtn">Awake: off</button><span id="dot"></span>
   </div>
   <div id="tiles"></div>
   <div id="main">
@@ -206,6 +229,7 @@ body.dim #app{opacity:.45}
     </div>
   </div>
 </div>
+<div id="pistat"><div id="picard"><button id="piclose">&#10005;</button><div id="pihead">Raspberry Pi status</div><div id="pisum">Loading…</div><div id="pibody"></div></div></div>
 <div id="bubbles"></div>
 <video id="keep" src="keep.php?v=2" muted loop playsinline webkit-playsinline></video>
 <script>
@@ -850,6 +874,69 @@ $('bawake').onclick = function () {
   awakeVerify();
 };
 
+/* ---------- Raspberry Pi status window ---------- */
+var PI_COL = ['#4fa36a', '#e5b062', '#d0524a'], piOn = false, piLast = 0, piBusy = false;
+function lv(v, okLim, warnLim) { return v < okLim ? 0 : (v < warnLim ? 1 : 2); }
+function piMetric(k, v, lvl, pct, sub) {
+  return '<div class="pim"><div><div class="k">' + k + '</div><div class="v" style="color:' + PI_COL[lvl] + '">' + v + '</div>' +
+    (pct === null ? '' : '<div class="pib"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%;background:' + PI_COL[lvl] + '"></i></div>') +
+    '<div class="s">' + sub + '</div></div></div>';
+}
+function upTxt(s) { var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600); return d > 0 ? d + ' d ' + h + ' h' : h + ' h ' + Math.floor(s % 3600 / 60) + ' m'; }
+function renderPi(j) {
+  var m = [], worst = 0, notes = [], L;
+  function add(name, lvl, html) { m.push(html); if (lvl > worst) { worst = lvl; } if (lvl > 0) { notes.push(name); } }
+  L = j.temp === null ? 0 : lv(j.temp, 65, 75);
+  add('temperature', L, piMetric('Temperature', j.temp === null ? '–' : j.temp.toFixed(1) + '°C', L, j.temp === null ? null : (j.temp - 30) / 55 * 100, 'throttles near 80°C'));
+  var ap = j.mem.total ? j.mem.avail / j.mem.total * 100 : 0;
+  L = ap >= 20 ? 0 : (ap >= 10 ? 1 : 2);
+  add('memory', L, piMetric('Memory free', j.mem.avail + ' MB', L, ap, 'of ' + j.mem.total + ' MB (' + Math.round(ap) + '%)'));
+  var su = j.mem.swapTotal ? (j.mem.swapTotal - j.mem.swapFree) / j.mem.swapTotal * 100 : 0;
+  L = lv(su, 60, 85);
+  add('swap', L, piMetric('Swap used', (j.mem.swapTotal - j.mem.swapFree) + ' MB', L, su, 'of ' + j.mem.swapTotal + ' MB (slow SD card)'));
+  var lp = j.load[0] / j.cores;
+  L = lp < 0.7 ? 0 : (lp < 1 ? 1 : 2);
+  add('CPU load', L, piMetric('CPU load', j.load[0].toFixed(2), L, lp * 100, '5 min ' + j.load[1].toFixed(2) + ' · 15 min ' + j.load[2].toFixed(2) + ' · ' + j.cores + ' cores'));
+  var du = j.disk.total ? (j.disk.total - j.disk.free) / j.disk.total * 100 : 0;
+  L = lv(du, 80, 92);
+  add('disk', L, piMetric('Disk used', Math.round(du) + '%', L, du, j.disk.free + ' GB free of ' + j.disk.total + ' GB'));
+  if (j.wifi) {
+    L = j.wifi.dbm >= -60 ? 0 : (j.wifi.dbm >= -72 ? 1 : 2);
+    add('Wi-Fi signal', L, piMetric('Wi-Fi signal', j.wifi.dbm + ' dBm', L, Math.min(100, j.wifi.quality / 70 * 100), (L === 0 ? 'strong' : L === 1 ? 'fair: can drop out' : 'weak') + ' · quality ' + j.wifi.quality + '/70'));
+  } else { m.push(piMetric('Wi-Fi signal', '–', 0, null, 'wired or unknown')); }
+  var th = j.throttled, tn = [];
+  if (th !== null) {
+    if (th & 1) { tn.push('under-voltage'); } if (th & 2) { tn.push('frequency capped'); } if (th & 4) { tn.push('throttled'); } if (th & 8) { tn.push('temp limit'); }
+    L = (th & 15) ? 2 : ((th & 0xF0000) ? 1 : 0);
+    add('power', L, piMetric('Power', L === 0 ? 'OK' : (L === 1 ? 'Past issue' : 'Problem'), L, null, L === 0 ? 'no under-voltage' : (tn.length ? tn.join(', ') : 'since boot: low voltage or throttle')));
+  } else { m.push(piMetric('Power', '–', 0, null, 'unknown')); }
+  m.push(piMetric('Uptime', upTxt(j.uptime), 0, null, (j.mhz ? j.mhz + ' MHz CPU' : '')));
+  var tp = '<div class="pit">Biggest memory users</div>', i, mx = 1;
+  for (i = 0; i < j.top.length; i++) { if (j.top[i].mb > mx) { mx = j.top[i].mb; } }
+  for (i = 0; i < j.top.length; i++) { tp += '<div class="pir"><span>' + esc(j.top[i].name) + '</span><b>' + j.top[i].mb + ' MB</b></div>'; }
+  var sv = '<div class="pit">Services</div>';
+  for (i = 0; i < j.services.length; i++) {
+    sv += '<div class="pir"><u style="background:' + (j.services[i].ok ? PI_COL[0] : PI_COL[2]) + '"></u><span>' + esc(j.services[i].name) + '</span><b>' + (j.services[i].ok ? 'running' : 'STOPPED') + '</b></div>';
+    if (!j.services[i].ok) { worst = 2; notes.push(j.services[i].name + ' stopped'); }
+  }
+  $('pibody').innerHTML = '<div class="pig">' + m.join('') + '</div><div class="pi2"><div>' + tp + '</div><div>' + sv + '</div></div>';
+  $('pisum').innerHTML = worst === 0 ? '<span style="color:' + PI_COL[0] + '">All good.</span> Updated every 5 s while this window is open.' :
+    '<span style="color:' + PI_COL[worst] + '">Keep an eye on: ' + esc(notes.join(', ')) + '.</span>';
+  $('bpi').getElementsByTagName('i')[0].style.background = PI_COL[worst];
+}
+function loadPi() {
+  if (piBusy) { return; }
+  piBusy = true;
+  getJson(API + '?action=pi', function (j) { piBusy = false; piLast = new Date().getTime(); if (j.status === 'success') { renderPi(j); } },
+    function () { piBusy = false; $('pisum').textContent = 'Could not read Pi status.'; });
+}
+$('bpi').onclick = function () { piOn = true; $('pistat').className = 'on'; loadPi(); };
+function closePi() { piOn = false; $('pistat').className = ''; }
+$('piclose').onclick = closePi;
+$('pistat').onclick = function (e) { if (e.target === this) { closePi(); } };
+setInterval(function () { if (piOn || new Date().getTime() - piLast > 60000) { loadPi(); } }, 5000);
+loadPi();
+
 /* ---------- alerts: bubbles + chimes ---------- */
 var alertsOn = true, soundOn = true, seenEv = {}, evFirst = true, actx = null;
 function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch (e) { return d; } }
@@ -942,7 +1029,7 @@ window.bwTest = function (kind) {
 /* ---------- touch scrolling + auto-scroll ---------- */
 var scr = { rfacts: { touch: 0, hold: 0, end: false } };
 $('rfacts').addEventListener('touchstart', function () { scr.rfacts.touch = new Date().getTime(); }, false);
-var SCROLLABLE = { rlist: 1, rfacts: 1, vinfo: 1 };
+var SCROLLABLE = { rlist: 1, rfacts: 1, vinfo: 1, picard: 1 };
 document.addEventListener('touchmove', function (e) {
   var n = e.target;
   while (n && n !== document.body) { if (SCROLLABLE[n.id]) { return; } n = n.parentNode; }

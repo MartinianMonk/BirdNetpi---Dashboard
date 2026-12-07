@@ -187,6 +187,47 @@ try {
         exit;
     }
 
+    // Raspberry Pi health for the status window. Read-only: /proc, /sys, vcgencmd, ps, systemctl is-active (fixed commands, no user input).
+    if ($action === 'pi') {
+        $o = ['status' => 'success'];
+        $t = @file_get_contents('/sys/class/thermal/thermal_zone0/temp');
+        $o['temp'] = $t !== false ? round((int)$t / 1000, 1) : null;
+        $mi = [];
+        foreach (@file('/proc/meminfo', FILE_IGNORE_NEW_LINES) ?: [] as $l) {
+            if (preg_match('/^(\w+):\s+(\d+)/', $l, $m)) { $mi[$m[1]] = (int)$m[2]; }
+        }
+        $o['mem'] = ['total' => (int)round(($mi['MemTotal'] ?? 0) / 1024), 'avail' => (int)round(($mi['MemAvailable'] ?? 0) / 1024),
+                     'swapTotal' => (int)round(($mi['SwapTotal'] ?? 0) / 1024), 'swapFree' => (int)round(($mi['SwapFree'] ?? 0) / 1024)];
+        $la = explode(' ', trim((string)@file_get_contents('/proc/loadavg')));
+        $o['load'] = [(float)($la[0] ?? 0), (float)($la[1] ?? 0), (float)($la[2] ?? 0)];
+        $o['cores'] = max(1, (int)preg_match_all('/^processor/m', (string)@file_get_contents('/proc/cpuinfo')));
+        $up = explode(' ', trim((string)@file_get_contents('/proc/uptime')));
+        $o['uptime'] = (int)($up[0] ?? 0);
+        $o['disk'] = ['total' => round(disk_total_space('/') / 1073741824, 1), 'free' => round(disk_free_space('/') / 1073741824, 1)];
+        $thr = shell_exec('vcgencmd get_throttled 2>/dev/null');
+        $o['throttled'] = ($thr && preg_match('/0x([0-9a-fA-F]+)/', $thr, $m)) ? hexdec($m[1]) : null;
+        $clk = shell_exec('vcgencmd measure_clock arm 2>/dev/null');
+        $o['mhz'] = ($clk && preg_match('/=(\d+)/', $clk, $m)) ? (int)round($m[1] / 1000000) : null;
+        $o['wifi'] = null;
+        foreach (@file('/proc/net/wireless', FILE_IGNORE_NEW_LINES) ?: [] as $l) {
+            if (preg_match('/^\s*(\w+):\s+\d+\s+([\d.]+)\.?\s+(-?[\d.]+)\.?\s/', $l, $m)) { $o['wifi'] = ['quality' => (int)$m[2], 'dbm' => (int)$m[3]]; break; }
+        }
+        $top = [];
+        foreach (explode("\n", trim((string)shell_exec('ps -eo rss=,args= --sort=-rss 2>/dev/null | head -6'))) as $l) {
+            if (!preg_match('/^\s*(\d+)\s+(.*)$/', $l, $m)) { continue; }
+            $name = preg_match('/([\w.-]+\.py)/', $m[2], $n) ? $n[1] : basename(strtok($m[2], ' '));
+            $top[] = ['name' => $name, 'mb' => (int)round($m[1] / 1024)];
+        }
+        $o['top'] = $top;
+        $svc = [];
+        foreach (['birdnet_recording' => 'Recording', 'birdnet_analysis' => 'Analysis', 'chart_viewer' => 'Chart viewer', 'livestream' => 'Live stream', 'caddy' => 'Web server'] as $u => $label) {
+            $svc[] = ['name' => $label, 'ok' => trim((string)shell_exec('systemctl is-active ' . $u . ' 2>/dev/null')) === 'active'];
+        }
+        $o['services'] = $svc;
+        echo json_encode($o);
+        exit;
+    }
+
     // eBird species page, using the species-code table that ships with BirdNET-Pi (read only; eBird blocks scripted lookups).
     if ($action === 'ebird') {
         $sci = $_GET['sci_name'] ?? '';
