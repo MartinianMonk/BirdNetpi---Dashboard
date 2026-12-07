@@ -186,6 +186,20 @@ try {
         exit;
     }
 
+    // eBird species page, using the species-code table that ships with BirdNET-Pi (read only; eBird blocks scripted lookups).
+    if ($action === 'ebird') {
+        $sci = $_GET['sci_name'] ?? '';
+        $ebirds = [];
+        $ef = dirname(DB_FILE) . '/ebird.php';
+        if (is_file($ef)) { include $ef; }
+        if (is_array($ebirds) && isset($ebirds[$sci]) && preg_match('/^[a-z0-9]+$/', $ebirds[$sci])) {
+            echo json_encode(['status' => 'success', 'url' => 'https://ebird.org/species/' . $ebirds[$sci]]);
+        } else {
+            echo json_encode(['status' => 'none']);
+        }
+        exit;
+    }
+
     $db = new SQLite3(DB_FILE, SQLITE3_OPEN_READONLY);
     $db->busyTimeout(3000);
 
@@ -380,8 +394,26 @@ try {
             }
         }
 
+        // Alert events: detections of the last 15 min whose species is new / returning / season's first / rare (<= 10 ever).
+        $events = [];
+        foreach (rows($db, 'SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name FROM detections WHERE Date >= ? ORDER BY Date DESC, Time DESC LIMIT 60',
+                      [date('Y-m-d', $now - 900)]) as $r) {
+            if ($now - strtotime($r['Date'] . ' ' . $r['Time']) > 900) { continue; }
+            $kinds = [];
+            foreach ($firsts as $f) {
+                if ($f['sci'] === $r['Sci_Name'] && $f['age'] < 36 * 3600) { $kinds[] = $f['kind']; }
+            }
+            if (($spCounts[$r['Sci_Name']] ?? 99) <= 10) { $kinds[] = 'rare'; }
+            if (!$kinds) { continue; }
+            $events[] = ['key' => $r['Date'] . $r['Time'] . $r['Sci_Name'], 'name' => $r['Com_Name'], 'sci' => $r['Sci_Name'],
+                         'time' => substr($r['Time'], 0, 5), 'conf' => (float)$r['Confidence'], 'kinds' => array_values(array_unique($kinds)),
+                         'File_Name' => $r['File_Name'], 'Date' => $r['Date'], 'Time' => $r['Time'], 'Com_Name' => $r['Com_Name'], 'Confidence' => (float)$r['Confidence']];
+            if (count($events) >= 8) { break; }
+        }
+
         echo json_encode([
             'status' => 'success',
+            'events' => $events,
             'now' => date('Y-m-d H:i:s', $now),
             'season' => $seasonName,
             'totals' => ['detections' => $totalDet, 'species' => $totalSp],

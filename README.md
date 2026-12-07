@@ -60,7 +60,7 @@ sudo systemctl enable --now bird-dashboard
 1. Safari: open `http://<pi-ip>:8090/`
 2. Share, **Add to Home Screen**, name it, **Add**. Launch from the icon (full screen).
 3. Settings, Display & Brightness, **Auto-Lock: Never**, and keep the iPad plugged in.
-4. After each launch tap **Awake** once. iOS 12 needs a tap to start the keep-awake video. This is a best effort; Auto-Lock Never is the reliable part.
+4. After each launch tap **Awake** once (the button shows "Awake: ON"). iOS 12 needs a tap to start the keep-awake video. This is a best effort; Auto-Lock Never is the reliable part.
 
 ## Config
 
