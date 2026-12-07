@@ -23,8 +23,18 @@ body.dim #app{opacity:.45}
 #sensor{font-size:11.5px;color:var(--mut);margin-right:12px;white-space:nowrap}
 #sensor b{color:var(--txt);font-weight:600}
 #sensor span{margin-left:10px}
-#dot{display:inline-block;width:9px;height:9px;border-radius:5px;background:#c0564b}
-#dot.ok{background:#4fa36a}
+#blisten{display:inline-block;font-size:11px;border:1px solid #8a8a8a;color:#8a8a8a;border-radius:12px;padding:3px 10px 3px 8px;white-space:nowrap}
+#blisten i{display:inline-block;width:8px;height:8px;border-radius:4px;background:#8a8a8a;margin-right:6px}
+#blisten.ok{border-color:#4fa36a;color:#4fa36a}#blisten.ok i{background:#4fa36a;-webkit-animation:breathe 3.2s ease-in-out infinite;animation:breathe 3.2s ease-in-out infinite}
+#blisten.warn{border-color:#e5b062;color:#e5b062}#blisten.warn i{background:#e5b062;-webkit-animation:breathe 3.2s ease-in-out infinite;animation:breathe 3.2s ease-in-out infinite}
+#blisten.bad{border-color:#d0524a;color:#d0524a}#blisten.bad i{background:#d0524a}
+@-webkit-keyframes breathe{0%,100%{opacity:.3;-webkit-transform:scale(.75)}50%{opacity:1;-webkit-transform:scale(1.2)}}
+@keyframes breathe{0%,100%{opacity:.3;transform:scale(.75)}50%{opacity:1;transform:scale(1.2)}}
+#hname,#rname{cursor:pointer}
+#pirst{margin-top:10px;font-size:12px;color:var(--mut);display:flex;align-items:center}
+#pirst span{flex:1}
+#pirst button{font-size:11.5px;color:var(--txt);background:none;border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin-left:8px;cursor:pointer;-webkit-appearance:none;font-family:inherit}
+#pirst button.go{border-color:#d0524a;color:#d0524a}
 .hbtn{font-size:11px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:12px;padding:3px 10px;margin-right:7px;cursor:pointer;-webkit-appearance:none;font-family:inherit}
 .hbtn.on{background:var(--acc);color:#10170f;border-color:var(--acc)}
 #info{overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -183,7 +193,7 @@ body.dim #app{opacity:.45}
   <div id="top">
     <div id="brand">BIRD WEATHER</div><div id="info"></div><div id="sp"></div>
     <div id="sensor"></div>
-    <button id="bpi" class="hbtn" title="Raspberry Pi status">Pi<i></i></button><button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="balert" class="hbtn">Alerts</button><button id="bsound" class="hbtn">Sound</button><button id="bdim" class="hbtn">Dim</button><button id="bawake" class="hbtn">Awake: off</button><span id="dot"></span>
+    <button id="bpi" class="hbtn" title="Raspberry Pi status">Pi<i></i></button><button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="balert" class="hbtn">Alerts</button><button id="bsound" class="hbtn">Sound</button><button id="bdim" class="hbtn">Dim</button><button id="bawake" class="hbtn">Awake: off</button><span id="blisten"><i></i><b>Checking…</b></span>
   </div>
   <div id="tiles"></div>
   <div id="main">
@@ -229,7 +239,7 @@ body.dim #app{opacity:.45}
     </div>
   </div>
 </div>
-<div id="pistat"><div id="picard"><button id="piclose">&#10005;</button><div id="pihead">Raspberry Pi status</div><div id="pisum">Loading…</div><div id="pibody"></div></div></div>
+<div id="pistat"><div id="picard"><button id="piclose">&#10005;</button><div id="pihead">Raspberry Pi status</div><div id="pisum">Loading…</div><div id="pibody"></div><div id="pirst"></div></div></div>
 <div id="bubbles"></div>
 <video id="keep" src="keep.php?v=2" muted loop playsinline webkit-playsinline></video>
 <script>
@@ -528,7 +538,7 @@ function paintRotator() {
   if ($('rfacts').getAttribute('data-sci') !== it.sci + rCount) {
     $('rfacts').setAttribute('data-sci', it.sci + rCount);
     $('rfacts').scrollTop = 0;
-    scr.rfacts.hold = 60;
+    scr.rfacts.hold = 100;   // 5 s before the facts start scrolling
   }
   $('rfacts').innerHTML = h;
 }
@@ -742,16 +752,17 @@ function loadSensor() {
 }
 function loadAll() {
   getJson(API + '?action=weather', function (j) {
-    if (j.status !== 'success') { $('dot').className = ''; return; }
+    if (j.status !== 'success') { netFail++; paintListen(); return; }
     D = j;
-    $('dot').className = 'ok';
+    netFail = 0;
+    paintListen();
     tick();
     renderTiles();
     renderHero();
     renderRotator();
     showChart(chartIdx);
     handleEvents(D.events);
-  }, function () { $('dot').className = ''; });
+  }, function () { netFail++; paintListen(); });
 }
 
 /* ---------- photo viewer ---------- */
@@ -825,6 +836,20 @@ $('rphoto').onclick = function () {
   var it = items[i];
   openViewer({ sci: it.sci, name: it.name, tags: '<span class="tag ' + it.kind + '">' + esc(it.tag) + '</span>', rec: null, stats: '' });
 };
+$('hname').onclick = $('hphoto').onclick;
+$('rname').onclick = $('rphoto').onclick;
+// Swipe the rotator left/right for the next/previous bird.
+(function () {
+  var sx = 0, sy = 0, box = $('rbird');
+  box.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, false);
+  box.addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (!items.length || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) { return; }
+    pausedUntil = new Date().getTime() + 30000;
+    rCount++;
+    selectBird(items[(findItem(selSci) + (dx < 0 ? 1 : -1) + items.length) % items.length].sci);
+  }, false);
+})();
 $('vplay').onclick = function () { playRec(vRec, $('vplay')); };
 $('vclose').onclick = closeViewer;
 $('viewer').onclick = function (e) { if (e.target === this) { closeViewer(); } };
@@ -901,7 +926,7 @@ function renderPi(j) {
   L = lv(du, 80, 92);
   add('disk', L, piMetric('Disk used', Math.round(du) + '%', L, du, j.disk.free + ' GB free of ' + j.disk.total + ' GB'));
   if (j.wifi) {
-    L = j.wifi.dbm >= -60 ? 0 : (j.wifi.dbm >= -72 ? 1 : 2);
+    L = j.wifi.dbm >= -67 ? 0 : (j.wifi.dbm >= -80 ? 1 : 2);
     add('Wi-Fi signal', L, piMetric('Wi-Fi signal', j.wifi.dbm + ' dBm', L, Math.min(100, j.wifi.quality / 70 * 100), (L === 0 ? 'strong' : L === 1 ? 'fair: can drop out' : 'weak') + ' · quality ' + j.wifi.quality + '/70'));
   } else { m.push(piMetric('Wi-Fi signal', '–', 0, null, 'wired or unknown')); }
   var th = j.throttled, tn = [];
@@ -924,18 +949,69 @@ function renderPi(j) {
     '<span style="color:' + PI_COL[worst] + '">Keep an eye on: ' + esc(notes.join(', ')) + '.</span>';
   $('bpi').getElementsByTagName('i')[0].style.background = PI_COL[worst];
 }
-function loadPi() {
+var piData = null, piFails = 0, netFail = 0, piFull = 0, restarting = false;
+function loadPi(full) {
   if (piBusy) { return; }
   piBusy = true;
-  getJson(API + '?action=pi', function (j) { piBusy = false; piLast = new Date().getTime(); if (j.status === 'success') { renderPi(j); } },
-    function () { piBusy = false; $('pisum').textContent = 'Could not read Pi status.'; });
+  getJson(API + '?action=pi' + (full ? '' : '&lite=1'), function (j) {
+    piBusy = false;
+    var now = new Date().getTime();
+    piLast = now;
+    if (j.status !== 'success') { piFails++; paintListen(); return; }
+    piFails = 0;
+    piData = j;
+    if (full) { piFull = now; renderPi(j); }
+    paintListen();
+  }, function () { piBusy = false; piFails++; if (piOn) { $('pisum').textContent = 'Could not read Pi status.'; } paintListen(); });
 }
-$('bpi').onclick = function () { piOn = true; $('pistat').className = 'on'; loadPi(); };
+// Header pill: is the Pi really listening? Needs both services running and fresh audio chunks.
+function paintListen() {
+  var cls = '', txt = '', i, svc = {}, j = piData, e = $('blisten');
+  if (netFail >= 2 || piFails >= 2) { cls = 'bad'; txt = 'No connection'; }
+  else if (!j) { cls = ''; txt = 'Checking…'; }
+  else {
+    for (i = 0; i < j.services.length; i++) { svc[j.services[i].name] = j.services[i].ok; }
+    if (!svc.Recording || !svc.Analysis) { cls = 'bad'; txt = 'Not listening'; }
+    else if (j.listenAge === null || j.listenAge > 300) { cls = 'bad'; txt = 'No audio'; }
+    else if (j.listenAge > 120) { cls = 'warn'; txt = 'Audio delayed'; }
+    else if (j.temp !== null && j.temp >= 70) { cls = 'warn'; txt = 'Listening · hot'; }
+    else if (j.mem.total && j.mem.avail / j.mem.total < 0.1) { cls = 'warn'; txt = 'Listening · low memory'; }
+    else if (j.throttled !== null && (j.throttled & 15)) { cls = 'warn'; txt = 'Listening · power'; }
+    else { cls = 'ok'; txt = 'Listening'; }
+  }
+  e.className = cls;
+  e.getElementsByTagName('b')[0].textContent = txt;
+}
+function restartUI(step) {
+  var b = $('pirst');
+  if (restarting) { b.innerHTML = '<span>Restarting… the dashboard reconnects by itself in about 2 minutes.</span>'; return; }
+  if (step === 1) {
+    b.innerHTML = '<span>Restart the whole Pi? Listening stops for about 2 minutes.</span><button id="pirno">Cancel</button><button id="piryes" class="go">Yes, restart</button>';
+    $('pirno').onclick = function () { restartUI(0); };
+    $('piryes').onclick = function () {
+      var x = new XMLHttpRequest();
+      x.open('POST', API + '?action=reboot', true);
+      x.setRequestHeader('X-Requested-With', 'bw');
+      x.onreadystatechange = function () {
+        if (x.readyState !== 4) { return; }
+        if (x.status === 200) { restarting = true; restartUI(0); } else { b.innerHTML = '<span>Restart failed (' + x.status + ').</span><button id="pirbtn">Restart Pi</button>'; $('pirbtn').onclick = function () { restartUI(1); }; }
+      };
+      x.send('');
+    };
+  } else {
+    b.innerHTML = '<span></span><button id="pirbtn">Restart Pi</button>';
+    $('pirbtn').onclick = function () { restartUI(1); };
+  }
+}
+$('bpi').onclick = function () { piOn = true; $('pistat').className = 'on'; restartUI(0); loadPi(true); };
 function closePi() { piOn = false; $('pistat').className = ''; }
 $('piclose').onclick = closePi;
 $('pistat').onclick = function (e) { if (e.target === this) { closePi(); } };
-setInterval(function () { if (piOn || new Date().getTime() - piLast > 60000) { loadPi(); } }, 5000);
-loadPi();
+setInterval(function () {
+  var n = new Date().getTime();
+  if (piOn) { loadPi(true); } else if (n - piLast >= 20000) { loadPi(n - piFull >= 60000); }
+}, 5000);
+loadPi(true);
 
 /* ---------- alerts: bubbles + chimes ---------- */
 var alertsOn = true, soundOn = true, seenEv = {}, evFirst = true, actx = null;

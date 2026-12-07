@@ -206,14 +206,19 @@ try {
         $o['disk'] = ['total' => round(disk_total_space('/') / 1073741824, 1), 'free' => round(disk_free_space('/') / 1073741824, 1)];
         $thr = shell_exec('vcgencmd get_throttled 2>/dev/null');
         $o['throttled'] = ($thr && preg_match('/0x([0-9a-fA-F]+)/', $thr, $m)) ? hexdec($m[1]) : null;
-        $clk = shell_exec('vcgencmd measure_clock arm 2>/dev/null');
+        $lite = isset($_GET['lite']);   // light poll for the header pill: skip the slower bits
+        $clk = $lite ? null : shell_exec('vcgencmd measure_clock arm 2>/dev/null');
         $o['mhz'] = ($clk && preg_match('/=(\d+)/', $clk, $m)) ? (int)round($m[1] / 1000000) : null;
+        // Seconds since BirdNET-Pi last wrote a recording chunk: proves the microphone is being listened to.
+        $newest = 0;
+        foreach (glob(dirname(DB_FILE, 3) . '/BirdSongs/StreamData/*.wav') ?: [] as $w) { $newest = max($newest, (int)@filemtime($w)); }
+        $o['listenAge'] = $newest ? max(0, time() - $newest) : null;
         $o['wifi'] = null;
         foreach (@file('/proc/net/wireless', FILE_IGNORE_NEW_LINES) ?: [] as $l) {
             if (preg_match('/^\s*(\w+):\s+\d+\s+([\d.]+)\.?\s+(-?[\d.]+)\.?\s/', $l, $m)) { $o['wifi'] = ['quality' => (int)$m[2], 'dbm' => (int)$m[3]]; break; }
         }
         $top = [];
-        foreach (explode("\n", trim((string)shell_exec('ps -eo rss=,args= --sort=-rss 2>/dev/null | head -6'))) as $l) {
+        foreach (explode("\n", $lite ? '' : trim((string)shell_exec('ps -eo rss=,args= --sort=-rss 2>/dev/null | head -6'))) as $l) {
             if (!preg_match('/^\s*(\d+)\s+(.*)$/', $l, $m)) { continue; }
             $name = preg_match('/([\w.-]+\.py)/', $m[2], $n) ? $n[1] : basename(strtok($m[2], ' '));
             $top[] = ['name' => $name, 'mb' => (int)round($m[1] / 1024)];
@@ -225,6 +230,18 @@ try {
         }
         $o['services'] = $svc;
         echo json_encode($o);
+        exit;
+    }
+
+    // Restart the Pi. POST only, with a custom header so a web page on another site cannot trigger it.
+    if ($action === 'reboot') {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'bw') {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'message' => 'POST with X-Requested-With: bw required']);
+            exit;
+        }
+        shell_exec('(sleep 2; sudo -n /sbin/reboot) >/dev/null 2>&1 &');
+        echo json_encode(['status' => 'success']);
         exit;
     }
 
