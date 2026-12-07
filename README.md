@@ -62,6 +62,20 @@ sudo systemctl enable --now bird-dashboard
 3. Settings, Display & Brightness, **Auto-Lock: Never**, and keep the iPad plugged in.
 4. After each launch tap **Awake** once (the button shows "Awake: ON"). iOS 12 needs a tap to start the keep-awake video. This is a best effort; Auto-Lock Never is the reliable part.
 
+## Alerts
+
+Bubbles with a chime appear for new species, returning birds (30+ days away), a season's first, and rare visitors (10 or fewer detections ever). The header pills `Alerts` and `Sound` switch them on and off (remembered on the iPad). iOS only allows sound after a touch, so tap the screen once after each launch. Tap a bubble for the bird's viewer, which also links to its eBird page.
+
+## Refresh intervals
+
+| What | Every |
+|------|-------|
+| Detections, tiles, charts | 20 s |
+| Sensor | 30 s (logged to `sensor.db` every 5 min) |
+| Clock, date, moon | 15 s |
+| Hero fact / rotator bird / chart swipe | 15 s / 12 s / 20 s |
+| Server caches | counts, top, monthly 5 min; dawn, regulars 10 min; firsts 60 s; photos forever; facts 30 days |
+
 ## Config
 
 `config.php` is git-ignored so your location and LAN addresses stay private. See `config.example.php`.
