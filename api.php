@@ -1,0 +1,418 @@
+<?php
+header('Content-Type: application/json; charset=utf-8');
+
+// DB_FILE, SENSOR_URL, LAT, LON come from config.php (your own, git-ignored) or config.example.php.
+require is_file(__DIR__ . '/config.php') ? __DIR__ . '/config.php' : __DIR__ . '/config.example.php';
+const UA ='BirdWeather/1.0 (personal BirdNET-Pi photo frame; low volume, cached)';
+$cacheDir = __DIR__ . '/cache';
+if (!is_dir($cacheDir)) { @mkdir($cacheDir, 0775); }
+
+function slug($s) { return preg_replace('/[^A-Za-z0-9_-]/', '_', $s); }
+
+function local_tz($dir) {
+    $f = $dir . '/tz.txt';
+    if (is_file($f) && time() - filemtime($f) < 86400) {
+        $t = trim(file_get_contents($f));
+        if ($t !== '') { return $t; }
+    }
+    $t = trim((string)@shell_exec('timedatectl show --value --property=Timezone 2>/dev/null'));
+    if ($t === '') { $t = 'Asia/Kolkata'; }
+    @file_put_contents($f, $t);
+    return $t;
+}
+
+function cached($dir, $key, $ttl, $fn) {
+    $f = $dir . '/c_' . slug($key) . '.json';
+    if (is_file($f) && time() - filemtime($f) < $ttl) {
+        $v = json_decode(file_get_contents($f), true);
+        if ($v !== null) { return $v; }
+    }
+    $v = $fn();
+    @file_put_contents($f, json_encode($v));
+    return $v;
+}
+
+function rows($db, $sql, $p = []) {
+    $st = $db->prepare($sql);
+    $i = 1;
+    foreach ($p as $v) { $st->bindValue($i++, $v); }
+    $r = $st->execute();
+    $o = [];
+    while ($x = $r->fetchArray(SQLITE3_ASSOC)) { $o[] = $x; }
+    return $o;
+}
+
+function one($db, $sql, $p = []) {
+    $r = rows($db, $sql, $p);
+    if (!$r) { return null; }
+    $v = array_values($r[0]);
+    return $v[0];
+}
+
+// Indian seasons: Winter Dec-Feb, Spring Mar, Summer Apr-Jun, Monsoon Jul-Sep, Autumn Oct-Nov.
+function season_info($ts) {
+    $m = (int)date('n', $ts);
+    $y = (int)date('Y', $ts);
+    if ($m === 12)      { return ['Winter', "$y-12-01"]; }
+    if ($m <= 2)        { return ['Winter', ($y - 1) . '-12-01']; }
+    if ($m === 3)       { return ['Spring', "$y-03-01"]; }
+    if ($m <= 6)        { return ['Summer', "$y-04-01"]; }
+    if ($m <= 9)        { return ['Monsoon', "$y-07-01"]; }
+    return ['Autumn', "$y-10-01"];
+}
+
+// Up to 20 clean sentences from a Wikipedia article: first 2 + an even spread of the rest.
+function wiki_facts($title) {
+    $url = 'https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1&format=json&titles='
+         . rawurlencode($title);
+    $raw = shell_exec('curl -sfL -m 15 -A ' . escapeshellarg(UA) . ' ' . escapeshellarg($url));
+    $j = $raw ? json_decode($raw, true) : null;
+    if (!$j || empty($j['query']['pages'])) { return []; }
+    $page = reset($j['query']['pages']);
+    $text = $page['extract'] ?? '';
+    if ($text === '' || stripos($text, 'may refer to') !== false) { return []; }
+    $text = preg_split('/\n(References|External links|See also|Further reading|Notes|Sources|Bibliography)\n/', $text)[0];
+    $out = [];
+    foreach (preg_split('/\n+/', $text) as $para) {
+        $para = preg_replace(['/\s*\([^)]*\)/', '/\[\w+\]/'], '', $para);
+        foreach (preg_split('/(?<=[.!?])\s+(?=[A-Z])/', trim($para)) as $s) {
+            $s = trim($s);
+            $n = mb_strlen($s);
+            if ($n < 45 || $n > 230 || substr($s, -1) !== '.') { continue; }
+            if (preg_match('/https?:|ISBN|doi:|\bet al\b/i', $s)) { continue; }
+            $out[$s] = true;
+        }
+    }
+    $out = array_keys($out);
+    if (count($out) <= 20) { return $out; }
+    $res = array_slice($out, 0, 2);
+    $rest = array_slice($out, 2);
+    $step = count($rest) / 18;
+    for ($i = 0; $i < 18; $i++) { $res[] = $rest[(int)floor($i * $step)]; }
+    return $res;
+}
+
+// Moon: age in days since new moon, lit fraction, name, emoji index 0-7.
+function moon_info($ts) {
+    $syn = 29.530588853;
+    $age = fmod(($ts - 947182440) / 86400, $syn);
+    if ($age < 0) { $age += $syn; }
+    $names = ['New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous', 'Full Moon', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent'];
+    $idx = (int)floor($age / $syn * 8 + 0.5) % 8;
+    return ['name' => $names[$idx], 'idx' => $idx, 'lit' => (int)round((1 - cos(2 * M_PI * $age / $syn)) / 2 * 100)];
+}
+
+function sun_minutes($ts) {
+    $s = date_sun_info($ts, LAT, LON);
+    if (empty($s['sunrise']) || empty($s['sunset'])) { return [null, null, null, null]; }
+    return [(int)date('G', $s['sunrise']) * 60 + (int)date('i', $s['sunrise']),
+            (int)date('G', $s['sunset']) * 60 + (int)date('i', $s['sunset']), $s['sunrise'], $s['sunset']];
+}
+
+try {
+    date_default_timezone_set(local_tz($cacheDir));
+    $action = $_GET['action'] ?? 'weather';
+
+    if ($action === 'img') {
+        $file = $cacheDir . '/' . slug($_GET['sci_name'] ?? '') . '.jpg';
+        if (!is_file($file)) { http_response_code(404); exit; }
+        header('Content-Type: image/jpeg');
+        header('Cache-Control: public, max-age=86400');
+        readfile($file);
+        exit;
+    }
+
+    if ($action === 'facts') {
+        $sci = $_GET['sci_name'] ?? '';
+        $com = $_GET['com_name'] ?? '';
+        if ($sci === '') { throw new Exception('Missing scientific name'); }
+        // Stored per bird; refreshed from Wikipedia when older than 30 days (old copy served if refresh fails).
+        $f = $cacheDir . '/facts_' . slug($sci) . '.json';
+        $miss = $cacheDir . '/factmiss_' . slug($sci);
+        $have = is_file($f) ? json_decode(file_get_contents($f), true) : null;
+        if ($have && time() - filemtime($f) < 30 * 86400) { echo json_encode($have); exit; }
+        if (!$have && is_file($miss) && time() - filemtime($miss) < 3600) { echo json_encode(['status' => 'none']); exit; }
+        $list = [];
+        foreach ([$sci, $com] as $title) {
+            if ($title !== '') { $list = wiki_facts($title); }
+            if (count($list) >= 3) { break; }
+        }
+        if (count($list) >= 1) {
+            $have = ['status' => 'success', 'facts' => $list];
+            @file_put_contents($f, json_encode($have));
+        } elseif ($have) {
+            @touch($f);
+        } else {
+            @touch($miss);
+            $have = ['status' => 'none'];
+        }
+        echo json_encode($have);
+        exit;
+    }
+
+    if ($action === 'sensor') {
+        $f = $cacheDir . '/sensor.json';
+        if (is_file($f) && time() - filemtime($f) < 25) { echo file_get_contents($f); exit; }
+        $raw = shell_exec('curl -sf -m 3 ' . escapeshellarg(SENSOR_URL));
+        $j = $raw ? json_decode($raw, true) : null;
+        if (!is_array($j) || !isset($j['temp'])) {
+            if (is_file($f) && time() - filemtime($f) < 600) { echo file_get_contents($f); exit; }
+            echo json_encode(['status' => 'error']);
+            exit;
+        }
+        $out = json_encode([
+            'status' => 'success',
+            'temp' => (float)$j['temp'],
+            'hum' => (float)($j['hum'] ?? 0),
+            'pm25' => (float)($j['pm25'] ?? 0),
+            'pm10' => (float)($j['pm10'] ?? 0),
+            'noise' => (float)($j['noise'] ?? 0),
+        ]);
+        @file_put_contents($f, $out);
+        // Log a reading every 5 min into our own small DB (never birds.db) for the weather chart.
+        $stamp = $cacheDir . '/sensor_logged';
+        if (!is_file($stamp) || time() - filemtime($stamp) >= 300) {
+            @touch($stamp);
+            $sdb = new SQLite3(__DIR__ . '/sensor.db');
+            $sdb->exec('CREATE TABLE IF NOT EXISTS readings (ts INTEGER, temp REAL, hum REAL, pm25 REAL)');
+            $st = $sdb->prepare('INSERT INTO readings VALUES (?,?,?,?)');
+            $st->bindValue(1, time()); $st->bindValue(2, (float)$j['temp']);
+            $st->bindValue(3, (float)($j['hum'] ?? 0)); $st->bindValue(4, (float)($j['pm25'] ?? 0));
+            $st->execute();
+            $sdb->exec('DELETE FROM readings WHERE ts < ' . (time() - 60 * 86400));
+            $sdb->close();
+        }
+        echo $out;
+        exit;
+    }
+
+    $db = new SQLite3(DB_FILE, SQLITE3_OPEN_READONLY);
+    $db->busyTimeout(3000);
+
+    // Best (highest confidence) recent recording of a species, for the photo viewer's play button.
+    if ($action === 'rec') {
+        $sci = $_GET['sci_name'] ?? '';
+        $r = rows($db, 'SELECT Date, Time, Com_Name, Confidence, File_Name FROM detections WHERE Sci_Name = ? AND Date >= ? ORDER BY Confidence DESC LIMIT 1',
+                  [$sci, date('Y-m-d', time() - 30 * 86400)]);
+        if (!$r) { $r = rows($db, 'SELECT Date, Time, Com_Name, Confidence, File_Name FROM detections WHERE Sci_Name = ? ORDER BY Confidence DESC LIMIT 1', [$sci]); }
+        echo json_encode($r ? ['status' => 'success', 'rec' => $r[0]] : ['status' => 'none']);
+        exit;
+    }
+
+    if ($action === 'image') {
+        $sci = $_GET['sci_name'] ?? '';
+        if ($sci === '') { throw new Exception('Missing scientific name'); }
+
+        $response = file_get_contents('http://127.0.0.1/api/v1/image/' . rawurlencode($sci));
+        if ($response === false) { throw new Exception('Could not retrieve bird image'); }
+
+        $meta = json_decode($response, true);
+        if ($meta && isset($meta['data']['image_url'])) {
+            $file = $cacheDir . '/' . slug($sci) . '.jpg';
+            if (!is_file($file)) {
+                $u = preg_replace('/\?.*$/', '', $meta['data']['image_url']);
+                if (preg_match('#/thumb/.+/\d+px-#', $u)) {
+                    $small = preg_replace('#/\d+px-#', '/500px-', $u);
+                } elseif (preg_match('#^(https://upload\.wikimedia\.org/wikipedia/commons)/(\w/\w\w/)([^/]+)$#', $u, $m)) {
+                    $small = $m[1] . '/thumb/' . $m[2] . $m[3] . '/500px-' . $m[3];
+                } else {
+                    $small = $u;
+                }
+                $bytes = shell_exec('curl -sf -m 25 -A ' . escapeshellarg(UA) . ' ' . escapeshellarg($small));
+                if ($bytes !== null && strlen($bytes) > 1000) { file_put_contents($file, $bytes); }
+            }
+            if (is_file($file)) {
+                $meta['data']['image_url'] = 'api.php?action=img&sci_name=' . rawurlencode($sci);
+                $response = json_encode($meta);
+            }
+        }
+        echo $response;
+        exit;
+    }
+
+    if ($action === 'weather') {
+        $now = time();
+        $today = date('Y-m-d', $now);
+        $yesterday = date('Y-m-d', $now - 86400);
+        list($seasonName, $seasonStart) = season_info($now);
+
+        $totalDet = (int)one($db, 'SELECT COUNT(*) FROM detections');
+        $totalSp  = (int)one($db, 'SELECT COUNT(DISTINCT Sci_Name) FROM detections');
+        $todayDet = (int)one($db, 'SELECT COUNT(*) FROM detections WHERE Date = ?', [$today]);
+        $yestDet  = (int)one($db, 'SELECT COUNT(*) FROM detections WHERE Date = ? AND Time <= ?', [$yesterday, date('H:i:s', $now)]);
+        $avgConf  = one($db, 'SELECT AVG(Confidence) FROM detections WHERE Date = ?', [$today]);
+
+        $spCounts = cached($cacheDir, 'spcounts', 300, function () use ($db) {
+            $m = [];
+            foreach (rows($db, 'SELECT Sci_Name s, COUNT(*) c FROM detections GROUP BY Sci_Name') as $r) { $m[$r['s']] = (int)$r['c']; }
+            return $m;
+        });
+
+        $todaySpecies = rows($db, 'SELECT Com_Name name, Sci_Name sci, COUNT(*) c, MAX(Time) last, MIN(Time) first FROM detections WHERE Date = ? GROUP BY Sci_Name ORDER BY c DESC', [$today]);
+        $todaySp = count($todaySpecies);
+        $topBird = $todaySpecies ? ['name' => $todaySpecies[0]['name'], 'c' => (int)$todaySpecies[0]['c']] : null;
+        $firstBird = null;
+        $rarest = null;
+        foreach ($todaySpecies as $s) {
+            if ($firstBird === null || $s['first'] < $firstBird['time']) { $firstBird = ['name' => $s['name'], 'time' => $s['first']]; }
+            $tot = $spCounts[$s['sci']] ?? 0;
+            if ($rarest === null || $tot < $rarest['total']) { $rarest = ['name' => $s['name'], 'total' => $tot]; }
+        }
+
+        $sun = sun_minutes($now);
+
+        // Dawn chorus: first detection after 04:00 vs sunrise, last 30 days.
+        $dawn = cached($cacheDir, 'dawn_' . $today, 600, function () use ($db, $now) {
+            $first = [];
+            foreach (rows($db, "SELECT Date d, MIN(Time) f FROM detections WHERE Date >= ? AND Time >= '04:00:00' GROUP BY Date",
+                          [date('Y-m-d', $now - 29 * 86400)]) as $r) { $first[$r['d']] = $r['f']; }
+            $o = [];
+            for ($i = 29; $i >= 0; $i--) {
+                $t = $now - $i * 86400;
+                $d = date('Y-m-d', $t);
+                $s = sun_minutes($t);
+                $f = isset($first[$d]) ? (int)substr($first[$d], 0, 2) * 60 + (int)substr($first[$d], 3, 2) : null;
+                $o[] = ['d' => $d, 'f' => $f, 's' => $s[0]];
+            }
+            return $o;
+        });
+
+        // Daily regulars: heard on every one of the last 7 days.
+        $regulars = cached($cacheDir, 'regulars_' . $today, 600, function () use ($db, $now) {
+            return rows($db, 'SELECT Com_Name name FROM detections WHERE Date >= ? GROUP BY Sci_Name HAVING COUNT(DISTINCT Date) >= 7 ORDER BY COUNT(*) DESC',
+                        [date('Y-m-d', $now - 6 * 86400)]);
+        });
+
+        // Hourly temp / PM2.5 averages for today from our own sensor log.
+        $sensorHourly = ['temp' => array_fill(0, 24, null), 'pm' => array_fill(0, 24, null)];
+        if (is_file(__DIR__ . '/sensor.db')) {
+            $sdb = new SQLite3(__DIR__ . '/sensor.db', SQLITE3_OPEN_READONLY);
+            $res = $sdb->query('SELECT CAST(strftime(\'%H\', ts, \'unixepoch\', \'localtime\') AS INTEGER) h, AVG(temp) t, AVG(pm25) p FROM readings WHERE ts >= '
+                               . strtotime($today) . ' GROUP BY h');
+            while ($r = $res->fetchArray(SQLITE3_ASSOC)) {
+                $sensorHourly['temp'][(int)$r['h']] = round($r['t'], 1);
+                $sensorHourly['pm'][(int)$r['h']] = round($r['p']);
+            }
+            $sdb->close();
+        }
+
+        $hourly = array_fill(0, 24, 0);
+        foreach (rows($db, 'SELECT substr(Time,1,2) h, COUNT(*) c FROM detections WHERE Date = ? GROUP BY h', [$today]) as $r) {
+            $hourly[(int)$r['h']] = (int)$r['c'];
+        }
+        $peak = max($hourly);
+        $busiest = $peak > 0 ? ['hour' => array_search($peak, $hourly), 'count' => $peak] : null;
+
+        $byDay = [];
+        foreach (rows($db, 'SELECT Date d, COUNT(*) c FROM detections WHERE Date >= ? GROUP BY Date', [date('Y-m-d', $now - 29 * 86400)]) as $r) {
+            $byDay[$r['d']] = (int)$r['c'];
+        }
+        $days30 = [];
+        for ($i = 29; $i >= 0; $i--) {
+            $d = date('Y-m-d', $now - $i * 86400);
+            $days30[] = ['d' => $d, 'c' => $byDay[$d] ?? 0];
+        }
+
+        $top = cached($cacheDir, 'top', 300, function () use ($db) {
+            return rows($db, 'SELECT Com_Name name, COUNT(*) c FROM detections GROUP BY Sci_Name ORDER BY c DESC LIMIT 10');
+        });
+        $monthly = cached($cacheDir, 'monthly', 300, function () use ($db) {
+            return rows($db, 'SELECT substr(Date,1,7) m, COUNT(*) c, COUNT(DISTINCT Sci_Name) s FROM detections GROUP BY m ORDER BY m');
+        });
+
+        $monthStart = date('Y-m-01', $now);
+        $newThisMonth = (int)cached($cacheDir, 'newmonth', 120, function () use ($db, $monthStart) {
+            return one($db, 'SELECT COUNT(*) FROM (SELECT Sci_Name, MIN(Date) f FROM detections GROUP BY Sci_Name HAVING f >= ?)', [$monthStart]);
+        });
+
+        // Firsts: new species (30 days), returning after 30+ days (7 days), season's first.
+        $firsts = cached($cacheDir, 'firsts_' . $today, 60, function () use ($db, $now, $today, $seasonName, $seasonStart) {
+            $firsts = [];
+            $seen = [];
+            $add = function ($kind, $r, $note) use (&$firsts, &$seen, $now, $today) {
+                if (isset($seen[$r['Sci_Name']])) { return; }
+                $seen[$r['Sci_Name']] = true;
+                $firsts[] = [
+                    'kind' => $kind, 'name' => $r['Com_Name'], 'sci' => $r['Sci_Name'],
+                    'ts' => $r['f'], 'age' => $now - strtotime($r['f']),
+                    'days' => (int)round((strtotime($today) - strtotime(substr($r['f'], 0, 10))) / 86400),
+                    'note' => $note,
+                ];
+            };
+            foreach (rows($db, "SELECT Sci_Name, Com_Name, MIN(Date || ' ' || Time) f FROM detections GROUP BY Sci_Name HAVING f >= ? ORDER BY f DESC LIMIT 10",
+                          [date('Y-m-d H:i:s', $now - 30 * 86400)]) as $r) {
+                $add('new', $r, '');
+            }
+            foreach (rows($db, "SELECT Sci_Name, Com_Name, MIN(Date || ' ' || Time) f FROM detections WHERE Date >= ? GROUP BY Sci_Name",
+                          [date('Y-m-d', $now - 7 * 86400)]) as $r) {
+                $prior = one($db, "SELECT MAX(Date || ' ' || Time) FROM detections WHERE Sci_Name = ? AND (Date || ' ' || Time) < ?",
+                             [$r['Sci_Name'], $r['f']]);
+                if ($prior) {
+                    $gap = (int)round((strtotime($r['f']) - strtotime($prior)) / 86400);
+                    if ($gap >= 30) { $add('return', $r, $gap . ' days'); }
+                }
+            }
+            foreach (rows($db, "SELECT Sci_Name, Com_Name, MIN(Date || ' ' || Time) f FROM detections WHERE Date >= ? GROUP BY Sci_Name ORDER BY f DESC LIMIT 12",
+                          [$seasonStart]) as $r) {
+                if ((int)one($db, 'SELECT COUNT(*) FROM detections WHERE Sci_Name = ? AND Date < ?', [$r['Sci_Name'], $seasonStart]) > 0) {
+                    $add('season', $r, $seasonName);
+                }
+            }
+            usort($firsts, function ($a, $b) { return strcmp($b['ts'], $a['ts']); });
+            return array_slice($firsts, 0, 8);
+        });
+
+        $latest = null;
+        $lr = rows($db, 'SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name FROM detections ORDER BY Date DESC, Time DESC LIMIT 1');
+        if ($lr) {
+            $latest = $lr[0];
+            $latest['ago'] = max(0, $now - strtotime($latest['Date'] . ' ' . $latest['Time']));
+            $ribbons = [];
+            foreach ($firsts as $f) {
+                if ($f['sci'] === $latest['Sci_Name'] && $f['age'] < 36 * 3600) {
+                    $ribbons[] = ['kind' => $f['kind'], 'note' => $f['note']];
+                }
+            }
+            $latest['ribbons'] = $ribbons;
+            $latest['today_count'] = 0;
+            foreach ($todaySpecies as $s) {
+                if ($s['sci'] === $latest['Sci_Name']) { $latest['today_count'] = (int)$s['c']; break; }
+            }
+        }
+
+        echo json_encode([
+            'status' => 'success',
+            'now' => date('Y-m-d H:i:s', $now),
+            'season' => $seasonName,
+            'totals' => ['detections' => $totalDet, 'species' => $totalSp],
+            'today' => [
+                'detections' => $todayDet, 'species' => $todaySp, 'yesterday' => $yestDet,
+                'busiest' => $busiest, 'avgConf' => $avgConf === null ? null : (float)$avgConf,
+                'topBird' => $topBird, 'firstBird' => $firstBird, 'rarest' => $rarest,
+            ],
+            'newThisMonth' => $newThisMonth,
+            'latest' => $latest,
+            'firsts' => $firsts,
+            'todaySpecies' => $todaySpecies,
+            'moon' => moon_info($now),
+            'sun' => ['rise' => $sun[0] === null ? null : sprintf('%02d:%02d', intdiv($sun[0], 60), $sun[0] % 60),
+                      'set' => $sun[1] === null ? null : sprintf('%02d:%02d', intdiv($sun[1], 60), $sun[1] % 60)],
+            'dawn' => $dawn,
+            'regulars' => $regulars,
+            'sensorHourly' => $sensorHourly,
+            'hourly' => $hourly,
+            'days30' => $days30,
+            'top' => $top,
+            'monthly' => $monthly,
+        ]);
+        $db->close();
+        exit;
+    }
+
+    http_response_code(400);
+    echo json_encode(['status' => 'error', 'message' => 'Unknown action']);
+
+} catch (Throwable $e) {
+    http_response_code(500);
+    echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+}

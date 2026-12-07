@@ -1,0 +1,75 @@
+# Bird Weather
+
+A fixed, no-scroll dashboard for [BirdNET-Pi](https://github.com/mcguirepr89/BirdNET-Pi), built to sit on an old iPad (iOS 12 Safari, 1024x768 landscape) as a bird "weather station".
+
+- Latest detection with large photo, play button, spectrogram and rotating facts
+- Today's numbers: detections, species, busiest hour, bird of the day, first light, rarest bird
+- Header: date, time, moon phase, season, optional air sensor (temp, humidity, PM2.5, noise)
+- Rotator for new / returning / heard-today birds, with a permanent name list (tap a name to open that bird)
+- Swipeable charts: hourly, 30 days, top 10, species per month, dawn chorus, activity vs weather
+- Tap any photo for a full viewer with details and sound
+- Page colours follow the bird in the big photo; Dim button; Awake button (keeps the iPad screen on)
+- Up to 20 facts per bird from Wikipedia, cached 30 days
+
+The database is opened **read-only**. Nothing in BirdNET-Pi is modified.
+
+## Requirements
+
+- A Raspberry Pi running BirdNET-Pi
+- PHP 8+ with `sqlite3` and `curl` extensions (`sudo apt install php-cli php-sqlite3 php-curl`)
+- Optional: `ffmpeg`, only to rebuild `keep.mp4`
+
+## Install
+
+```sh
+git clone <this repo> ~/bird-dashboard
+cd ~/bird-dashboard
+cp config.example.php config.php
+nano config.php          # set DB_FILE, SENSOR_URL (optional), LAT, LON
+mkdir -p cache && chmod 775 cache
+php -S 0.0.0.0:8090      # quick test, then open http://<pi-ip>:8090/
+```
+
+Run it permanently with systemd. Create `/etc/systemd/system/bird-dashboard.service`:
+
+```ini
+[Unit]
+Description=Bird Weather dashboard
+After=network.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/bird-dashboard
+Environment=PHP_CLI_SERVER_WORKERS=3
+ExecStart=/usr/bin/php -S 0.0.0.0:8090
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now bird-dashboard
+```
+
+`PHP_CLI_SERVER_WORKERS=3` stops a slow Wikipedia fetch from blocking page refreshes. Do not use port 8080 if BirdNET-Pi or other services already use it. Recordings are played from BirdNET-Pi's web server on port 80.
+
+## iPad
+
+1. Safari: open `http://<pi-ip>:8090/`
+2. Share, **Add to Home Screen**, name it, **Add**. Launch from the icon (full screen).
+3. Settings, Display & Brightness, **Auto-Lock: Never**, and keep the iPad plugged in.
+4. After each launch tap **Awake** once. iOS 12 needs a tap to start the keep-awake video. This is a best effort; Auto-Lock Never is the reliable part.
+
+## Config
+
+`config.php` is git-ignored so your location and LAN addresses stay private. See `config.example.php`.
+
+## Credits
+
+Bird photos and facts come from Wikipedia / Wikimedia Commons (CC BY-SA) via the BirdNET-Pi image API. Cached files are not part of this repository.
+
+## Licence
+
+MIT, see `LICENSE`.

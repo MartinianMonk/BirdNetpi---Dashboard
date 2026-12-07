@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bird Weather</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Bird Weather">
+<link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<style>
+:root{--bg:hsl(140,35%,8%);--card:hsl(140,30%,13%);--line:hsl(140,25%,21%);--acc:hsl(140,60%,62%);--txt:#eef2ea;--mut:#8fa093}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:-apple-system,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;transition:background-color 1.5s}
+#app{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;padding:8px 10px;transition:opacity 2s}
+body.dim #app{opacity:.45}
+#top{height:34px;display:flex;align-items:center;flex:none}
+#brand{font-family:Georgia,serif;font-size:20px;letter-spacing:3px;color:var(--acc);transition:color 1.5s;white-space:nowrap}
+#info{margin-left:16px;font-size:13px;color:var(--mut);white-space:nowrap}
+#info b{color:var(--txt);font-weight:600}
+#sp{flex:1}
+#sensor{font-size:11.5px;color:var(--mut);margin-right:12px;white-space:nowrap}
+#sensor b{color:var(--txt);font-weight:600}
+#sensor span{margin-left:10px}
+#dot{display:inline-block;width:9px;height:9px;border-radius:5px;background:#c0564b}
+#dot.ok{background:#4fa36a}
+.hbtn{font-size:11px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:12px;padding:3px 10px;margin-right:7px;cursor:pointer;-webkit-appearance:none;font-family:inherit}
+.hbtn.on{background:var(--acc);color:#10170f;border-color:var(--acc)}
+#info{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#top>*{flex:none}#top #info{flex:0 1 auto}
+#tiles{display:flex;flex:none;height:62px;margin:2px 0 8px}
+.tile{flex:1;min-width:0;background:var(--card);border-radius:10px;padding:7px 9px;margin-right:6px;transition:background-color 1.5s}
+.tile:last-child{margin-right:0}
+.tl{font-size:9.5px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv{font-size:22px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--acc);transition:color 1.5s}
+.tv.t{font-size:14px;line-height:1.6}
+.ts{font-size:10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main{flex:1;display:flex;min-height:0}
+.box{background:var(--card);border-radius:12px;transition:background-color 1.5s;min-height:0}
+#hero{width:38%;flex:none;display:flex;flex-direction:column;overflow:hidden;margin-right:8px}
+#hphoto{flex:1;min-height:150px}
+.pbox{position:relative;overflow:hidden;background:#0004;cursor:pointer}
+.pbox .bg{position:absolute;top:-24px;left:-24px;right:-24px;bottom:-24px;background-size:cover;background-position:center;-webkit-filter:blur(18px) brightness(.55);filter:blur(18px) brightness(.55)}
+.pbox img.ph{position:relative;display:block;width:100%;height:100%;object-fit:contain}
+#hrib{position:absolute;left:8px;top:8px;right:8px}
+.rib{display:inline-block;font-size:10px;font-weight:700;letter-spacing:1px;padding:3px 7px;border-radius:5px;margin:0 4px 4px 0;color:#10170f}
+.rib.new,.tag.new{background:#6fcf8a}.rib.return,.tag.return{background:#e5b062}.rib.season,.tag.season{background:#7fc0d6}
+.rib.day{background:#f0d27a}.rib.reg{background:#c9b6e8}
+#hcredit{position:absolute;right:6px;bottom:4px;font-size:8.5px;color:#fffa;text-shadow:0 0 3px #000}
+#hbody{padding:10px 13px 11px;flex:none}
+#hname{font-family:Georgia,serif;font-size:27px;line-height:1.1}
+#hsci{font-size:12.5px;font-style:italic;color:var(--mut);margin-top:2px}
+#hmeta{font-size:12px;color:var(--mut);margin-top:5px}
+#hmeta b{color:var(--acc)}
+#hrow{display:flex;align-items:center;margin-top:9px}
+#play{width:42px;height:42px;border-radius:21px;border:0;background:var(--acc);color:#10170f;font-size:15px;flex:none;margin-right:10px;-webkit-appearance:none}
+#spec{height:42px;flex:1;min-width:0;object-fit:cover;border-radius:5px;background:#0003}
+.fact{font-size:11.5px;line-height:1.34;color:#cdd6c8;margin-top:5px}
+#hfact{margin-top:9px;height:62px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+#right{flex:1;min-width:0;display:flex;flex-direction:column}
+#rot{flex:1;display:flex;overflow:hidden}
+#rbird{flex:1;min-width:0;display:flex;flex-direction:column;padding:9px 11px}
+.hd{display:flex;align-items:center;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:1.5px;height:16px;flex:none;margin-bottom:5px}
+.hd i{flex:1}
+.hd em{font-style:normal;text-transform:none;letter-spacing:0;margin-left:8px;color:var(--mut)}
+#rphoto{flex:1;min-height:70px;border-radius:9px}
+#rcount{cursor:pointer}
+#rhead{flex:none;display:flex;align-items:center;margin-top:7px}
+#rname{font-family:Georgia,serif;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:8px}
+.tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.8px;padding:2px 6px;border-radius:4px;color:#10170f;background:#9aa89c;text-transform:uppercase;white-space:nowrap}
+.tag.today{background:var(--line);color:var(--txt)}
+#rfacts{flex:none;height:100px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#rlist{width:212px;flex:none;border-left:1px solid var(--line);overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;padding:4px 0}
+.sec{font-size:9px;color:var(--mut);text-transform:uppercase;letter-spacing:1.4px;padding:6px 10px 3px}
+.ri{display:flex;align-items:center;height:25px;padding:0 10px;font-size:12px;cursor:pointer}
+.ri i{width:7px;height:7px;border-radius:4px;background:var(--line);margin-right:7px;flex:none}
+.ri.new i{background:#6fcf8a}.ri.return i{background:#e5b062}.ri.season i{background:#7fc0d6}
+.ri .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .m{font-size:10px;color:var(--mut);margin-left:6px;white-space:nowrap}
+.ri.sel{background:var(--line);color:var(--acc);font-weight:600}
+#chartbox{height:178px;flex:none;margin-top:8px;padding:8px 10px}
+#cdots{display:flex}
+#cdots b{width:16px;height:8px;border-radius:4px;background:var(--line);margin-left:5px;cursor:pointer}
+#cdots b.on{background:var(--acc)}
+.cw{display:flex;height:138px}
+.yax{width:30px;flex:none;display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:9px;color:var(--mut);padding:0 5px 15px 0}
+.plot{flex:1;position:relative;min-width:0}
+.bars{display:flex;height:100%}
+.b{flex:1;display:flex;flex-direction:column;margin:0 1px;min-width:0}
+.bi{flex:1;display:flex;align-items:flex-end;border-bottom:1px solid var(--line)}
+.bi i{display:block;width:100%;background:var(--acc);border-radius:2px 2px 0 0;min-height:1px;transition:background-color 1.5s}
+.b u{display:block;height:15px;position:relative;text-decoration:none}
+.b u span{position:absolute;left:50%;top:2px;-webkit-transform:translateX(-50%);transform:translateX(-50%);font-size:9px;color:var(--mut);white-space:nowrap}
+.plot svg{position:absolute;left:0;right:0;top:0;bottom:15px;width:100%;height:calc(100% - 15px)}
+.hb{display:flex;flex-wrap:wrap}
+.hr{width:50%;height:24px;padding:0 8px 0 0;position:relative}
+.hr:nth-child(even){padding:0 0 0 8px}
+.hr span{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:85%}
+.hr s{position:absolute;right:8px;top:0;font-size:10.5px;text-decoration:none;color:var(--mut)}
+.hr:nth-child(even) s{right:0}
+.hr div{height:5px;background:var(--acc);border-radius:3px;margin-top:2px}
+#viewer{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.8);display:none;z-index:50}
+#viewer.on{display:block}
+#vcard{position:absolute;left:22px;right:22px;top:22px;bottom:22px;background:var(--card);border-radius:16px;display:flex;overflow:hidden}
+#vphoto{flex:1;min-width:0;cursor:default}
+#vinfo{width:340px;flex:none;padding:18px 18px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#vname{font-family:Georgia,serif;font-size:30px;line-height:1.1;padding-right:34px}
+#vsci{font-size:13px;font-style:italic;color:var(--mut);margin-top:3px}
+#vtags{margin-top:9px}
+#vmeta{font-size:12.5px;color:var(--mut);margin-top:8px}
+#vrow{display:flex;align-items:center;margin-top:12px}
+#vplay{width:46px;height:46px;border-radius:23px;border:0;background:var(--acc);color:#10170f;font-size:16px;flex:none;margin-right:10px;-webkit-appearance:none;cursor:pointer}
+#vspec{height:46px;flex:1;min-width:0;object-fit:cover;border-radius:5px;background:#0003}
+#vfacts .fact{font-size:13px;line-height:1.4;margin-top:9px}
+#vclose{position:absolute;right:12px;top:10px;width:34px;height:34px;border-radius:17px;border:0;background:var(--line);color:var(--txt);font-size:18px;cursor:pointer;-webkit-appearance:none}
+#keep{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.02;pointer-events:none}
+.hax{display:flex;justify-content:space-between;font-size:9px;color:var(--mut);margin-top:6px;border-top:1px solid var(--line);padding-top:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div id="brand">BIRD WEATHER</div><div id="info"></div><div id="sp"></div>
+    <div id="sensor"></div>
+    <button id="bdim" class="hbtn">Dim</button><button id="bawake" class="hbtn">Awake</button><span id="dot"></span>
+  </div>
+  <div id="tiles"></div>
+  <div id="main">
+    <div id="hero" class="box">
+      <div id="hphoto" class="pbox"><div class="bg"></div><img id="himg" class="ph" alt=""><div id="hrib"></div><div id="hcredit"></div></div>
+      <div id="hbody">
+        <div id="hname">Listening…</div>
+        <div id="hsci"></div>
+        <div id="hmeta"></div>
+        <div id="hrow"><button id="play">&#9654;</button><img id="spec" alt=""></div>
+        <div id="hfact" class="fact"></div>
+      </div>
+    </div>
+    <div id="right">
+      <div id="rot" class="box">
+        <div id="rbird">
+          <div class="hd">New, returning &amp; heard today<i></i><span id="rcount"></span></div>
+          <div id="rphoto" class="pbox"><div class="bg"></div><img id="rimg" class="ph" alt=""></div>
+          <div id="rhead"><div id="rname"></div><span id="rtag" class="tag"></span></div>
+          <div id="rfacts"></div>
+        </div>
+        <div id="rlist"></div>
+      </div>
+      <div id="chartbox" class="box">
+        <div class="hd"><span id="ctitle"></span><em id="cnote"></em><i></i><div id="cdots"></div></div>
+        <div id="cbody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="viewer">
+  <div id="vcard">
+    <div id="vphoto" class="pbox"><div class="bg"></div><img id="vimg" class="ph" alt=""></div>
+    <div id="vinfo">
+      <button id="vclose">&#10005;</button>
+      <div id="vname"></div><div id="vsci"></div><div id="vtags"></div><div id="vmeta"></div>
+      <div id="vrow"><button id="vplay">&#9654;</button><img id="vspec" alt=""></div>
+      <div id="vfacts"></div>
+    </div>
+  </div>
+</div>
+<video id="keep" src="keep.mp4" muted loop playsinline webkit-playsinline></video>
+<script>
+var API = 'api.php';
+var HOST = 'http://' + location.hostname;
+var D = null, photos = {}, facts = {}, pend = {};
+var items = [], itemsSig = '', selSci = '', pausedUntil = 0, rCount = 0, hfIdx = 0;
+var chartIdx = 0, chartPause = 0, heroKey = '', themedKey = '', audio = null;
+var MOON = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function hm(min) { return pad(Math.floor(min / 60)) + ':' + pad(Math.round(min % 60)); }
+function hash(s) {
+  var h = 0;
+  for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) % 100000; }
+  return h;
+}
+function ago(s) {
+  if (s < 60) { return 'just now'; }
+  if (s < 3600) { return Math.floor(s / 60) + ' min ago'; }
+  if (s < 86400) { return Math.floor(s / 3600) + ' h ago'; }
+  return Math.floor(s / 86400) + ' d ago';
+}
+function getJson(url, ok, fail) {
+  var x = new XMLHttpRequest();
+  x.open('GET', url, true);
+  x.timeout = 40000;
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) { return; }
+    var j = null;
+    try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+    if (x.status === 200 && j) { ok(j); } else if (fail) { fail(); }
+  };
+  x.send();
+}
+
+/* ---------- photo + facts loading (cached in memory, stored on the Pi) ---------- */
+function finish(k) {
+  var a = pend[k] || [];
+  delete pend[k];
+  for (var i = 0; i < a.length; i++) { a[i](); }
+}
+function ensure(kind, sci, com, cb) {
+  var store = kind === 'p' ? photos : facts;
+  if (store.hasOwnProperty(sci)) { cb(); return; }
+  var k = kind + sci;
+  if (pend[k]) { pend[k].push(cb); return; }
+  pend[k] = [cb];
+  var url = kind === 'p'
+    ? API + '?action=image&sci_name=' + encodeURIComponent(sci)
+    : API + '?action=facts&sci_name=' + encodeURIComponent(sci) + '&com_name=' + encodeURIComponent(com || '');
+  getJson(url, function (j) {
+    if (kind === 'p') {
+      var d = j.data || {};
+      photos[sci] = (j.status === 'success' && d.image_url)
+        ? { url: d.image_url, credit: (d.author_name || d.author) ? '© ' + (d.author_name || d.author) : '' } : null;
+    } else {
+      facts[sci] = j.status === 'success' ? j.facts : [];
+    }
+    finish(k);
+  }, function () { store[sci] = kind === 'p' ? null : []; finish(k); });
+}
+function loadBird(sci, com, cb) {
+  ensure('p', sci, com, cb);
+  ensure('f', sci, com, cb);
+}
+// Whole photo (never cropped) over a blurred copy of itself.
+function setImg(img, sci) {
+  var p = photos[sci], bg = img.parentNode.querySelector('.bg');
+  if (p) {
+    if (img.getAttribute('src') !== p.url) {
+      img.setAttribute('src', p.url);
+      if (bg) { bg.style.backgroundImage = 'url("' + p.url + '")'; }
+    }
+  } else {
+    img.removeAttribute('src');
+    if (bg) { bg.style.backgroundImage = 'none'; }
+  }
+}
+
+/* ---------- theme from the latest bird photo ---------- */
+// h = hue 0-359, s = saturation 0-1 of the bird's dominant colour.
+function setTheme(h, s) {
+  var st = document.documentElement.style, sat = Math.max(0.4, Math.min(0.8, s)) * 100;
+  st.setProperty('--bg', 'hsl(' + h + ',' + Math.round(sat * 0.55) + '%,10%)');
+  st.setProperty('--card', 'hsl(' + h + ',' + Math.round(sat * 0.5) + '%,16%)');
+  st.setProperty('--line', 'hsl(' + h + ',' + Math.round(sat * 0.45) + '%,26%)');
+  st.setProperty('--acc', 'hsl(' + h + ',' + Math.round(Math.max(sat, 55)) + '%,66%)');
+}
+// Dominant hue: 12 hue bins weighted by saturation x brightness; the heaviest bin wins.
+function themeFrom(url, sci) {
+  var im = new Image();
+  im.onload = function () {
+    try {
+      var c = document.createElement('canvas');
+      c.width = 48; c.height = 36;
+      var g = c.getContext('2d');
+      g.drawImage(im, 0, 0, 48, 36);
+      var p = g.getImageData(0, 0, 48, 36).data, W = [], SX = [], SY = [], SS = [], k, i;
+      for (k = 0; k < 12; k++) { W.push(0); SX.push(0); SY.push(0); SS.push(0); }
+      for (i = 0; i < p.length; i += 4) {
+        var r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255;
+        var mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
+        if (d < 0.15 || mx < 0.25) { continue; }
+        var hh = mx === r ? ((gg - b) / d + 6) % 6 : (mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4);
+        var a = hh * Math.PI / 3, wt = d * mx, bin = Math.floor(hh * 2) % 12;
+        W[bin] += wt; SX[bin] += Math.cos(a) * wt; SY[bin] += Math.sin(a) * wt; SS[bin] += (d / mx) * wt;
+      }
+      var best = 0;
+      for (k = 1; k < 12; k++) { if (W[k] > W[best]) { best = k; } }
+      if (W[best] > 0) {
+        setTheme(Math.round((Math.atan2(SY[best], SX[best]) * 180 / Math.PI + 360) % 360), SS[best] / W[best]);
+        return;
+      }
+    } catch (e) { /* fall through */ }
+    setTheme(hash(sci) % 360, 0.5);
+  };
+  im.onerror = function () { setTheme(hash(sci) % 360, 0.5); };
+  im.src = url;
+}
+
+/* ---------- hero (latest bird) ---------- */
+function recordingUrl(b) {
+  var folder = b.Com_Name.replace(/ /g, '_').replace(/'/g, '');
+  return HOST + '/By_Date/' + encodeURIComponent(b.Date) + '/' + encodeURIComponent(folder) + '/' + encodeURIComponent(b.File_Name);
+}
+var PLAY = '&#9654;', PAUSE = '&#10074;&#10074;', audioBtn = null, heroRibs = '';
+function stopAudio() {
+  if (audio) { audio.pause(); audio = null; }
+  audioBtn = null;
+  $('play').innerHTML = PLAY;
+  $('vplay').innerHTML = PLAY;
+}
+function playRec(rec, btn) {
+  var same = audio && audioBtn === btn;
+  stopAudio();
+  if (same || !rec) { return; }
+  audio = new Audio(recordingUrl(rec));
+  audioBtn = btn;
+  audio.onended = stopAudio;
+  audio.onerror = stopAudio;
+  btn.innerHTML = PAUSE;
+  audio.play();
+}
+function paintHeroFact() {
+  var pool = D && D.latest ? facts[D.latest.Sci_Name] || [] : [];
+  $('hfact').textContent = pool.length ? pool[hfIdx % pool.length] : '';
+}
+function paintHero() {
+  var b = D.latest, p = photos[b.Sci_Name];
+  setImg($('himg'), b.Sci_Name);
+  $('hcredit').textContent = p ? p.credit : '';
+  paintHeroFact();
+  if (themedKey !== heroKey) {
+    themedKey = heroKey;
+    if (p) { themeFrom(p.url, b.Sci_Name); } else { setTheme(hash(b.Sci_Name) % 360, 0.5); }
+  }
+}
+function renderHero() {
+  var b = D.latest;
+  if (!b) { return; }
+  var key = b.Date + b.Time + b.File_Name;
+  $('hmeta').innerHTML = b.Time.slice(0, 5) + ' &middot; ' + ago(b.ago) + ' &middot; <b>' + Math.round(b.Confidence * 100) + '%</b>' +
+    (b.today_count ? ' &middot; ' + b.today_count + '&times; today' : '');
+  if (key === heroKey) { return; }
+  heroKey = key;
+  hfIdx = 0;
+  stopAudio();
+  $('hname').textContent = b.Com_Name;
+  $('hsci').textContent = b.Sci_Name;
+  var rb = '', i;
+  for (i = 0; i < b.ribbons.length; i++) {
+    var k = b.ribbons[i].kind;
+    rb += '<span class="rib ' + k + '">' + (k === 'new' ? 'NEW SPECIES' : k === 'return' ? 'RETURNING' : 'SEASON’S FIRST') + '</span>';
+  }
+  if (D.today.topBird && D.today.topBird.name === b.Com_Name) { rb += '<span class="rib day">BIRD OF THE DAY</span>'; }
+  for (i = 0; i < D.regulars.length; i++) {
+    if (D.regulars[i].name === b.Com_Name) { rb += '<span class="rib reg">7-DAY REGULAR</span>'; break; }
+  }
+  $('hrib').innerHTML = rb;
+  heroRibs = rb;
+  var sp = $('spec');
+  sp.style.display = '';
+  sp.onerror = function () { sp.style.display = 'none'; };
+  sp.setAttribute('src', recordingUrl(b) + '.png');
+  paintHero();
+  loadBird(b.Sci_Name, b.Com_Name, function () { if (D.latest.Sci_Name === b.Sci_Name) { paintHero(); } });
+}
+$('play').onclick = function () { if (D && D.latest) { playRec(D.latest, $('play')); } };
+
+/* ---------- tiles + header ---------- */
+function renderTiles() {
+  var t = D.today, a = D.totals;
+  var tiles = [
+    ['Detections', fmt(t.detections), 'yesterday ' + fmt(t.yesterday) + ' by now'],
+    ['Species', t.species, a.species + ' all-time'],
+    ['Busiest hour', t.busiest ? pad(t.busiest.hour) + ':00' : '—', t.busiest ? t.busiest.count + ' detections' : ''],
+    ['Bird of the day', t.topBird ? t.topBird.name : '—', t.topBird ? t.topBird.c + ' detections' : '', 1],
+    ['First light', t.firstBird ? t.firstBird.time.slice(0, 5) : '—', t.firstBird ? t.firstBird.name : ''],
+    ['Rarest today', t.rarest ? t.rarest.name : '—', t.rarest ? 'only ' + fmt(t.rarest.total) + ' ever' : '', 1],
+    ['Sunrise · sunset', (D.sun.rise || '--') + ' · ' + (D.sun.set || '--'), 'moon ' + D.moon.lit + '% lit', 1],
+    ['7-day regulars', D.regulars.length, 'heard every day']
+  ];
+  var h = '';
+  for (var i = 0; i < tiles.length; i++) {
+    var x = tiles[i];
+    h += '<div class="tile"><div class="tl">' + esc(x[0]) + '</div><div class="tv' + (x[3] ? ' t' : '') + '">' + esc(x[1]) +
+      '</div><div class="ts">' + esc(x[2]) + '</div></div>';
+  }
+  $('tiles').innerHTML = h;
+}
+function tick() {
+  var d = new Date();
+  var s = '<b>' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + '</b> &middot; <b>' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</b>';
+  if (D) { s += ' &middot; ' + MOON[D.moon.idx] + ' ' + D.moon.name + ' &middot; ' + D.season; }
+  $('info').innerHTML = s;
+}
+
+/* ---------- rotator: one bird at a time + permanent name list ---------- */
+function buildItems() {
+  var out = [], seen = {}, tm = {}, i, s;
+  for (i = 0; i < D.todaySpecies.length; i++) { tm[D.todaySpecies[i].sci] = D.todaySpecies[i]; }
+  for (i = 0; i < D.firsts.length; i++) {
+    var f = D.firsts[i];
+    if (seen[f.sci]) { continue; }
+    seen[f.sci] = 1;
+    var tag = f.kind === 'new' ? 'New species' : f.kind === 'return' ? 'Back after ' + f.note : 'Season’s first · ' + f.note;
+    s = tm[f.sci];
+    out.push({ kind: f.kind, name: f.name, sci: f.sci, tag: tag + ' · ' + ago(f.age),
+               m: s ? '×' + s.c + ' ' + s.last.slice(0, 5) : ago(f.age) });
+  }
+  var ts = D.todaySpecies.slice(0).sort(function (a, b) { return a.last < b.last ? 1 : -1; });
+  for (i = 0; i < ts.length; i++) {
+    s = ts[i];
+    if (seen[s.sci]) { continue; }
+    out.push({ kind: 'today', name: s.name, sci: s.sci, tag: 'Heard ' + s.c + '× today · last ' + s.last.slice(0, 5),
+               m: '×' + s.c + ' ' + s.last.slice(0, 5) });
+  }
+  return out;
+}
+function renderRotator() {
+  var list = buildItems(), sig = '', i;
+  for (i = 0; i < list.length; i++) { sig += list[i].sci + list[i].kind + list[i].m + '|'; }
+  items = list;
+  if (sig !== itemsSig) {
+    itemsSig = sig;
+    var h = '', nf = 0, shownF = false, shownT = false;
+    for (i = 0; i < list.length; i++) { if (list[i].kind !== 'today') { nf++; } }
+    for (i = 0; i < list.length; i++) {
+      var it = list[i];
+      if (it.kind !== 'today' && !shownF) { shownF = true; h += '<div class="sec">New · returning · 1st this season</div>'; }
+      if (it.kind === 'today' && !shownT) { shownT = true; h += '<div class="sec">Heard today · ' + (list.length - nf) + ' more</div>'; }
+      h += '<div class="ri ' + it.kind + '" data-sci="' + esc(it.sci) + '"><i></i><span class="n">' + esc(it.name) +
+        '</span><span class="m">' + esc(it.m) + '</span></div>';
+    }
+    $('rlist').innerHTML = h || '<div class="sec">No birds yet today</div>';
+    // Direct handlers: iOS Safari ignores taps on plain divs when the handler is delegated.
+    var rows = $('rlist').querySelectorAll('.ri');
+    for (i = 0; i < rows.length; i++) { rows[i].onclick = pickBird; }
+  }
+  var found = false;
+  for (i = 0; i < list.length; i++) { if (list[i].sci === selSci) { found = true; } }
+  selectBird(found ? selSci : (list.length ? list[0].sci : ''), true);
+}
+function findItem(sci) {
+  for (var i = 0; i < items.length; i++) { if (items[i].sci === sci) { return i; } }
+  return -1;
+}
+function paintRotator() {
+  var i = findItem(selSci);
+  if (i < 0) { $('rname').textContent = ''; $('rfacts').innerHTML = ''; $('rtag').style.display = 'none'; return; }
+  var it = items[i], pool = facts[it.sci] || [], h = '';
+  $('rname').textContent = it.name;
+  $('rtag').style.display = '';
+  $('rtag').className = 'tag ' + it.kind;
+  $('rtag').textContent = it.tag;
+  paintRcount();
+  setImg($('rimg'), it.sci);
+  if (pool.length) {
+    var off = hash(it.sci) + rCount * 2;
+    for (var k = 0; k < Math.min(4, pool.length); k++) { h += '<div class="fact">' + esc(pool[(off + k) % pool.length]) + '</div>'; }
+  }
+  if ($('rfacts').getAttribute('data-sci') !== it.sci + rCount) {
+    $('rfacts').setAttribute('data-sci', it.sci + rCount);
+    $('rfacts').scrollTop = 0;
+    scr.rfacts.hold = 40;
+  }
+  $('rfacts').innerHTML = h;
+}
+function paintRcount() {
+  var i = findItem(selSci), paused = new Date().getTime() < pausedUntil;
+  $('rcount').textContent = (paused ? 'paused · tap to resume · ' : '') + (i + 1) + ' / ' + items.length;
+}
+$('rcount').onclick = function () { pausedUntil = 0; paintRcount(); };
+function selectBird(sci, keepScroll) {
+  selSci = sci;
+  var rows = $('rlist').querySelectorAll('.ri'), sel = null, i;
+  for (i = 0; i < rows.length; i++) {
+    var on = rows[i].getAttribute('data-sci') === sci;
+    rows[i].className = rows[i].className.replace(' sel', '') + (on ? ' sel' : '');
+    if (on) { sel = rows[i]; }
+  }
+  if (sel && !keepScroll) { $('rlist').scrollTop = Math.max(0, sel.offsetTop - 80); }
+  paintRotator();
+  var k = findItem(sci);
+  if (k >= 0) { loadBird(sci, items[k].name, function () { if (selSci === sci) { paintRotator(); } }); }
+}
+function pickBird() {
+  pausedUntil = new Date().getTime() + 30000;
+  rCount++;
+  selectBird(this.getAttribute('data-sci'), true);
+}
+
+/* ---------- charts (swipe left/right) ---------- */
+// o: n, bars[], yl[top,mid,bottom], xl(i), every, hl, lines[{v,min,max,color,dash}]
+function chart(o) {
+  var i, h = '<div class="cw"><div class="yax"><span>' + o.yl[0] + '</span><span>' + o.yl[1] + '</span><span>' + o.yl[2] + '</span></div><div class="plot"><div class="bars">';
+  var mx = 1;
+  if (o.bars) { for (i = 0; i < o.bars.length; i++) { if (o.bars[i] > mx) { mx = o.bars[i]; } } }
+  for (i = 0; i < o.n; i++) {
+    h += '<div class="b"><div class="bi">' + (o.bars ? '<i style="height:' + (o.bars[i] / mx * 100) + '%;' +
+      (o.hl !== undefined && i !== o.hl ? 'opacity:.5' : '') + '"></i>' : '') + '</div><u>' +
+      (i % o.every === 0 ? '<span>' + esc(o.xl(i)) + '</span>' : '') + '</u></div>';
+  }
+  h += '</div>';
+  if (o.lines) {
+    h += '<svg viewBox="0 0 100 100" preserveAspectRatio="none">';
+    for (var k = 0; k < o.lines.length; k++) {
+      var L = o.lines[k], pts = '';
+      for (i = 0; i < o.n; i++) {
+        if (L.v[i] === null || L.v[i] === undefined) { continue; }
+        pts += ((i + 0.5) / o.n * 100).toFixed(2) + ',' + (95 - (L.v[i] - L.min) / ((L.max - L.min) || 1) * 90).toFixed(2) + ' ';
+      }
+      h += '<polyline fill="none" stroke="' + L.color + '" stroke-width="2" vector-effect="non-scaling-stroke"' +
+        (L.dash ? ' stroke-dasharray="5,4"' : '') + ' points="' + pts + '"/>';
+    }
+    h += '</svg>';
+  }
+  return h + '</div></div>';
+}
+function hbars(rows) {
+  var mx = 1, i, h = '<div class="hb">';
+  for (i = 0; i < rows.length; i++) { if (rows[i].c > mx) { mx = rows[i].c; } }
+  for (i = 0; i < rows.length; i++) {
+    h += '<div class="hr"><span>' + (i + 1) + '. ' + esc(rows[i].name) + '</span><s>' + fmt(rows[i].c) + '</s><div style="width:' + (rows[i].c / mx * 100) + '%"></div></div>';
+  }
+  return h + '</div><div class="hax"><span>0</span><span>' + fmt(Math.round(mx / 2)) + '</span><span>' + fmt(mx) + ' detections</span></div>';
+}
+function range(arr) {
+  var mn = 1e9, mx = -1e9;
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i] === null) { continue; }
+    if (arr[i] < mn) { mn = arr[i]; }
+    if (arr[i] > mx) { mx = arr[i]; }
+  }
+  return mx < mn ? null : [mn, mx];
+}
+function maxOf(a) { var m = 1; for (var i = 0; i < a.length; i++) { if (a[i] > m) { m = a[i]; } } return m; }
+var CHARTS = [
+  { t: 'Activity by hour', f: function () {
+      var mx = maxOf(D.hourly);
+      return { n: 'today · detections per hour', h: chart({ n: 24, bars: D.hourly, yl: [mx, Math.round(mx / 2), 0],
+        xl: function (i) { return pad(i) + 'h'; }, every: 3, hl: parseInt(D.now.slice(11, 13), 10) }) }; } },
+  { t: 'Detections per day', f: function () {
+      var v = [], i;
+      for (i = 0; i < D.days30.length; i++) { v.push(D.days30[i].c); }
+      var mx = maxOf(v);
+      return { n: 'last 30 days', h: chart({ n: v.length, bars: v, yl: [fmt(mx), fmt(Math.round(mx / 2)), 0],
+        xl: function (k) { return parseInt(D.days30[k].d.slice(8), 10) + ' ' + MON[parseInt(D.days30[k].d.slice(5, 7), 10) - 1]; }, every: 5 }) }; } },
+  { t: 'Top 10 species', f: function () { return { n: 'all time · bar length = detections', h: hbars(D.top) }; } },
+  { t: 'Species per month', f: function () {
+      var m = D.monthly.slice(-12), v = [], i;
+      for (i = 0; i < m.length; i++) { v.push(m[i].s); }
+      var mx = maxOf(v);
+      return { n: 'different species heard each month', h: chart({ n: v.length, bars: v, yl: [mx, Math.round(mx / 2), 0],
+        xl: function (k) { return MON[parseInt(m[k].m.slice(5, 7), 10) - 1] + ' ’' + m[k].m.slice(2, 4); }, every: 1 }) }; } },
+  { t: 'Dawn chorus', f: function () {
+      var f = [], s = [], i;
+      for (i = 0; i < D.dawn.length; i++) { f.push(D.dawn[i].f); s.push(D.dawn[i].s); }
+      var rf = range(f.concat(s));
+      if (!rf) { return { n: '', h: '<div class="fact">Not enough data yet.</div>' }; }
+      var lo = Math.floor(rf[0] / 30) * 30, hi = Math.ceil(rf[1] / 30) * 30;
+      return { n: 'first bird after 04:00 (solid) vs sunrise (dashed)', h: chart({ n: f.length, yl: [hm(hi), hm((lo + hi) / 2), hm(lo)],
+        xl: function (k) { return parseInt(D.dawn[k].d.slice(8), 10) + ' ' + MON[parseInt(D.dawn[k].d.slice(5, 7), 10) - 1]; }, every: 5,
+        lines: [{ v: s, min: lo, max: hi, color: '#e5b062', dash: 1 }, { v: f, min: lo, max: hi, color: 'var(--acc)' }] }) }; } },
+  { t: 'Activity vs weather', f: function () {
+      var sh = D.sensorHourly, rt = range(sh.temp), rp = range(sh.pm), mx = maxOf(D.hourly), lines = [], note = 'today';
+      var pts = 0, i;
+      for (i = 0; i < 24; i++) { if (sh.temp[i] !== null) { pts++; } }
+      if (pts >= 2) {
+        lines.push({ v: sh.temp, min: rt[0], max: rt[1], color: '#e5b062' });
+        lines.push({ v: sh.pm, min: rp[0], max: rp[1], color: '#d0524a', dash: 1 });
+        note = 'bars: detections · yellow: temp ' + Math.round(rt[0]) + '–' + Math.round(rt[1]) + '°C · red dashed: PM2.5 ' + rp[0] + '–' + rp[1];
+      } else { note = 'bars: detections · collecting sensor data…'; }
+      return { n: note, h: chart({ n: 24, bars: D.hourly, yl: [mx, Math.round(mx / 2), 0],
+        xl: function (k) { return pad(k) + 'h'; }, every: 3, lines: lines.length ? lines : null }) }; } }
+];
+function showChart(i) {
+  chartIdx = (i + CHARTS.length) % CHARTS.length;
+  var c = CHARTS[chartIdx].f();
+  $('ctitle').textContent = CHARTS[chartIdx].t;
+  $('cnote').textContent = c.n;
+  $('cbody').innerHTML = c.h;
+  var d = '', k;
+  for (k = 0; k < CHARTS.length; k++) { d += '<b data-i="' + k + '"' + (k === chartIdx ? ' class="on"' : '') + '></b>'; }
+  $('cdots').innerHTML = d;
+  var dots = $('cdots').querySelectorAll('b');
+  for (k = 0; k < dots.length; k++) { dots[k].onclick = pickChart; }
+}
+function pickChart() {
+  chartPause = new Date().getTime() + 40000;
+  showChart(parseInt(this.getAttribute('data-i'), 10));
+}
+(function () {
+  var sx = 0, sy = 0, box = $('chartbox');
+  box.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, false);
+  box.addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (D && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      chartPause = new Date().getTime() + 40000;
+      showChart(chartIdx + (dx < 0 ? 1 : -1));
+    }
+  }, false);
+})();
+
+/* ---------- sensor / loop ---------- */
+function aqi(v) {
+  var b = [[30, 'Good', '#4fa36a'], [60, 'Satisfactory', '#9bc25a'], [90, 'Moderate', '#e0c14f'],
+           [120, 'Poor', '#e08a3c'], [250, 'Very poor', '#d0524a'], [9999, 'Severe', '#a0345a']];
+  for (var i = 0; i < b.length; i++) { if (v <= b[i][0]) { return b[i]; } }
+  return b[5];
+}
+function loadSensor() {
+  getJson(API + '?action=sensor', function (j) {
+    if (j.status !== 'success') { $('sensor').innerHTML = 'sensor offline'; return; }
+    var a = aqi(j.pm25);
+    $('sensor').innerHTML = '<span><b>' + Math.round(j.temp) + '°C</b></span><span><b>' + Math.round(j.hum) + '%</b> RH</span>' +
+      '<span style="color:' + a[2] + '">&#9679; PM2.5 <b style="color:' + a[2] + '">' + Math.round(j.pm25) + '</b> ' + a[1] + '</span>' +
+      '<span><b>' + Math.round(j.noise) + '</b> dB</span>';
+  }, function () { $('sensor').innerHTML = 'sensor offline'; });
+}
+function loadAll() {
+  getJson(API + '?action=weather', function (j) {
+    if (j.status !== 'success') { $('dot').className = ''; return; }
+    D = j;
+    $('dot').className = 'ok';
+    tick();
+    renderTiles();
+    renderHero();
+    renderRotator();
+    showChart(chartIdx);
+  }, function () { $('dot').className = ''; });
+}
+
+/* ---------- photo viewer ---------- */
+var viewerOn = false, vRec = null;
+function openViewer(info) {
+  viewerOn = true;
+  stopAudio();
+  $('viewer').className = 'on';
+  $('vname').textContent = info.name;
+  $('vsci').textContent = info.sci;
+  $('vtags').innerHTML = info.tags;
+  $('vmeta').textContent = info.meta || '';
+  setImg($('vimg'), info.sci);
+  var pool = facts[info.sci] || [], h = '';
+  for (var k = 0; k < Math.min(8, pool.length); k++) { h += '<div class="fact">' + esc(pool[k]) + '</div>'; }
+  $('vfacts').innerHTML = h;
+  $('vinfo').scrollTop = 0;
+  vRec = null;
+  var sp = $('vspec');
+  sp.style.display = 'none';
+  var setRec = function (rec, label) {
+    vRec = rec;
+    $('vmeta').textContent = label;
+    sp.style.display = '';
+    sp.onerror = function () { sp.style.display = 'none'; };
+    sp.setAttribute('src', recordingUrl(rec) + '.png');
+  };
+  if (info.rec) {
+    setRec(info.rec, info.meta);
+  } else {
+    getJson(API + '?action=rec&sci_name=' + encodeURIComponent(info.sci), function (j) {
+      if (j.status === 'success' && viewerOn) {
+        setRec(j.rec, 'Best recent recording · ' + j.rec.Date + ' ' + j.rec.Time.slice(0, 5) + ' · ' + Math.round(j.rec.Confidence * 100) + '%');
+      }
+    });
+  }
+  loadBird(info.sci, info.name, function () {
+    if (!viewerOn) { return; }
+    setImg($('vimg'), info.sci);
+    var p2 = facts[info.sci] || [], h2 = '';
+    for (var m = 0; m < Math.min(8, p2.length); m++) { h2 += '<div class="fact">' + esc(p2[m]) + '</div>'; }
+    $('vfacts').innerHTML = h2;
+  });
+}
+function closeViewer() { viewerOn = false; stopAudio(); $('viewer').className = ''; }
+$('hphoto').onclick = function () {
+  if (!D || !D.latest) { return; }
+  var b = D.latest;
+  openViewer({ sci: b.Sci_Name, name: b.Com_Name, tags: heroRibs, rec: b,
+    meta: b.Time.slice(0, 5) + ' · ' + ago(b.ago) + ' · ' + Math.round(b.Confidence * 100) + '% confidence' });
+};
+$('rphoto').onclick = function () {
+  var i = findItem(selSci);
+  if (i < 0) { return; }
+  var it = items[i];
+  openViewer({ sci: it.sci, name: it.name, tags: '<span class="tag ' + it.kind + '">' + esc(it.tag) + '</span>', rec: null, meta: '' });
+};
+$('vplay').onclick = function () { playRec(vRec, $('vplay')); };
+$('vclose').onclick = closeViewer;
+$('viewer').onclick = function (e) { if (e.target === this) { closeViewer(); } };
+
+/* ---------- dim + keep awake ---------- */
+function setDim(on) {
+  document.body.className = on ? 'dim' : '';
+  $('bdim').className = 'hbtn' + (on ? ' on' : '');
+  try { localStorage.setItem('bw_dim', on ? '1' : '0'); } catch (e) { /* private mode */ }
+}
+var dimOn = false;
+try { dimOn = localStorage.getItem('bw_dim') === '1'; } catch (e) { dimOn = false; }
+setDim(dimOn);
+$('bdim').onclick = function () { dimOn = !dimOn; setDim(dimOn); };
+// iOS 12 has no wake-lock API: a tiny looping silent video keeps the screen awake once started by a tap.
+var keep = $('keep'), awake = false;
+keep.muted = true;
+$('bawake').onclick = function () {
+  if (awake) { keep.pause(); awake = false; } else { var pr = keep.play(); awake = true; if (pr && pr.catch) { pr.catch(function () { awake = false; $('bawake').className = 'hbtn'; }); } }
+  $('bawake').className = 'hbtn' + (awake ? ' on' : '');
+};
+
+/* ---------- touch scrolling + auto-scroll ---------- */
+var scr = { rfacts: { touch: 0, hold: 0, end: false } };
+$('rfacts').addEventListener('touchstart', function () { scr.rfacts.touch = new Date().getTime(); }, false);
+var SCROLLABLE = { rlist: 1, rfacts: 1, vinfo: 1 };
+document.addEventListener('touchmove', function (e) {
+  var n = e.target;
+  while (n && n !== document.body) { if (SCROLLABLE[n.id]) { return; } n = n.parentNode; }
+  e.preventDefault();
+}, { passive: false });
+
+setInterval(function () {
+  var l = $('rfacts'), s = scr.rfacts, max = l.scrollHeight - l.clientHeight;
+  if (viewerOn || new Date().getTime() - s.touch < 15000 || max <= 0) { return; }
+  if (s.hold > 0) { s.hold--; return; }
+  if (l.scrollTop >= max - 1) {
+    if (!s.end) { s.end = true; s.hold = 60; return; }
+    l.scrollTop = 0; s.end = false; s.hold = 60; return;
+  }
+  l.scrollTop += 1;
+}, 50);
+setInterval(tick, 15000);
+setInterval(loadAll, 20000);
+setInterval(loadSensor, 30000);
+setInterval(function () {
+  if (!D) { return; }
+  hfIdx++;
+  paintHeroFact();
+}, 15000);
+setInterval(function () {
+  if (!D || !items.length || viewerOn) { return; }
+  if (new Date().getTime() < pausedUntil) { paintRcount(); return; }
+  rCount++;
+  selectBird(items[(findItem(selSci) + 1) % items.length].sci);
+}, 12000);
+setInterval(function () {
+  if (D && new Date().getTime() > chartPause) { showChart(chartIdx + 1); }
+}, 20000);
+tick();
+loadSensor();
+loadAll();
+</script>
+</body>
+</html>

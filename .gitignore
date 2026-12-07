@@ -1,0 +1,5 @@
+cache/
+sensor.db
+config.php
+*.bak
+*.log
