@@ -153,10 +153,10 @@ try {
     if ($action === 'sensor') {
         $f = $cacheDir . '/sensor.json';
         if (is_file($f) && time() - filemtime($f) < 25) { echo file_get_contents($f); exit; }
-        $raw = shell_exec('curl -sf -m 3 ' . escapeshellarg(SENSOR_URL));
+        $raw = shell_exec('curl -sf -m 6 --retry 1 ' . escapeshellarg(SENSOR_URL));
         $j = $raw ? json_decode($raw, true) : null;
         if (!is_array($j) || !isset($j['temp'])) {
-            if (is_file($f) && time() - filemtime($f) < 600) { echo file_get_contents($f); exit; }
+            if (is_file($f) && time() - filemtime($f) < 1800) { echo file_get_contents($f); exit; }
             echo json_encode(['status' => 'error']);
             exit;
         }

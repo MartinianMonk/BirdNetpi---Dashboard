@@ -125,7 +125,7 @@ body.dim #app{opacity:.45}
 #vspec{height:64px;flex:1;min-width:0;object-fit:fill;border-radius:5px;background:#0003}
 #vfacts .fact{font-size:13px;line-height:1.4;margin-top:9px}
 #vclose{position:absolute;right:12px;top:10px;width:34px;height:34px;border-radius:17px;border:0;background:var(--line);color:var(--txt);font-size:18px;cursor:pointer;-webkit-appearance:none}
-#keep{position:fixed;left:0;top:0;width:4px;height:4px;opacity:.05;pointer-events:none}
+#keep{position:fixed;left:0;top:0;width:16px;height:12px;opacity:.05;pointer-events:none}
 .hbtn.bad{background:#c0564b;color:#fff;border-color:#c0564b}
 .hbtn.off{opacity:.45}
 #live{position:absolute;left:8px;top:8px;z-index:2;background:#c0392bdd;color:#fff;font-size:10.5px;font-weight:700;letter-spacing:1.2px;padding:4px 9px 4px 8px;border-radius:12px;display:none}
@@ -207,7 +207,7 @@ body.dim #app{opacity:.45}
   </div>
 </div>
 <div id="bubbles"></div>
-<video id="keep" src="keep.php" muted loop playsinline webkit-playsinline></video>
+<video id="keep" src="keep.php?v=2" muted loop playsinline webkit-playsinline></video>
 <script>
 var API = 'api.php';
 var HOST = 'http://' + location.hostname;
@@ -703,14 +703,18 @@ function aqi(v) {
   for (var i = 0; i < b.length; i++) { if (v <= b[i][0]) { return b[i]; } }
   return b[5];
 }
+// A single failed fetch keeps the last good reading on screen; "sensor offline" shows after 3 failures in a row.
+var sensorFails = 0;
+function sensorBad() { sensorFails++; if (sensorFails >= 3) { $('sensor').innerHTML = 'sensor offline'; } }
 function loadSensor() {
   getJson(API + '?action=sensor', function (j) {
-    if (j.status !== 'success') { $('sensor').innerHTML = 'sensor offline'; return; }
+    if (j.status !== 'success') { sensorBad(); return; }
+    sensorFails = 0;
     var a = aqi(j.pm25);
     $('sensor').innerHTML = '<span><b>' + Math.round(j.temp) + '°C</b></span><span><b>' + Math.round(j.hum) + '%</b> RH</span>' +
       '<span style="color:' + a[2] + '">&#9679; PM2.5 <b style="color:' + a[2] + '">' + Math.round(j.pm25) + '</b> ' + a[1] + '</span>' +
       '<span><b>' + Math.round(j.noise) + '</b> dB</span>';
-  }, function () { $('sensor').innerHTML = 'sensor offline'; });
+  }, sensorBad);
 }
 function loadAll() {
   getJson(API + '?action=weather', function (j) {
@@ -818,20 +822,32 @@ function awakeUI(st) {
   $('bawake').className = 'hbtn' + (st === 'on' ? ' on' : st === 'bad' ? ' bad' : '');
   $('bawake').textContent = st === 'on' ? 'Awake: ON' : st === 'bad' ? 'Awake: failed' : 'Awake: off';
 }
-function awakeFail() {
+function awakeFail(why) {
   awake = false; wantAwake = false; awakeUI('bad');
-  setTimeout(function () { if (!wantAwake) { awakeUI('off'); } }, 3000);
+  if (why) { $('bawake').textContent = 'Awake: failed (' + why + ')'; }
+  setTimeout(function () { if (!wantAwake) { awakeUI('off'); } }, 6000);
 }
-keep.addEventListener('playing', function () { awake = true; awakeUI('on'); }, false);
-keep.addEventListener('error', function () { if (wantAwake) { awakeFail(); } }, false);
+// "playing" can fire without time moving; confirm the video clock really advances.
+function awakeVerify() {
+  var t0 = keep.currentTime;
+  setTimeout(function () {
+    if (!wantAwake) { return; }
+    if (keep.paused || keep.currentTime === t0) { awakeFail('no play, state ' + keep.readyState + (keep.error ? ', err ' + keep.error.code : '')); }
+    else { awakeUI('on'); }
+  }, 1800);
+}
+keep.addEventListener('playing', function () { awake = true; }, false);
+keep.addEventListener('error', function () { if (wantAwake) { awakeFail('video err ' + (keep.error ? keep.error.code : '?')); } }, false);
 keep.addEventListener('pause', function () { if (wantAwake) { try { keep.play(); } catch (e) { /* retried on next tap */ } } }, false);
 document.addEventListener('visibilitychange', function () { if (wantAwake && !document.hidden) { try { keep.play(); } catch (e) { /* ignore */ } } }, false);
 $('bawake').onclick = function () {
   if (wantAwake) { wantAwake = false; awake = false; keep.pause(); awakeUI('off'); return; }
   wantAwake = true;
+  $('bawake').textContent = 'Awake: starting…';
   var pr;
-  try { pr = keep.play(); } catch (e) { awakeFail(); return; }
-  if (pr && pr.catch) { pr.catch(function () { awakeFail(); }); }
+  try { keep.muted = true; pr = keep.play(); } catch (e) { awakeFail('play error'); return; }
+  if (pr && pr.catch) { pr.catch(function (e) { awakeFail(e && e.name ? e.name : 'blocked'); }); }
+  awakeVerify();
 };
 
 /* ---------- alerts: bubbles + chimes ---------- */
