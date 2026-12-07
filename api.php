@@ -174,6 +174,7 @@ try {
         if (!is_file($stamp) || time() - filemtime($stamp) >= 300) {
             @touch($stamp);
             $sdb = new SQLite3(__DIR__ . '/sensor.db');
+            $sdb->busyTimeout(3000);
             $sdb->exec('CREATE TABLE IF NOT EXISTS readings (ts INTEGER, temp REAL, hum REAL, pm25 REAL)');
             $st = $sdb->prepare('INSERT INTO readings VALUES (?,?,?,?)');
             $st->bindValue(1, time()); $st->bindValue(2, (float)$j['temp']);
