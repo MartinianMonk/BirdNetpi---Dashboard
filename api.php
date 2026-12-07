@@ -298,14 +298,15 @@ try {
         });
 
         // Hourly temp / PM2.5 averages for today from our own sensor log.
-        $sensorHourly = ['temp' => array_fill(0, 24, null), 'pm' => array_fill(0, 24, null)];
+        $sensorHourly = ['temp' => array_fill(0, 24, null), 'pm' => array_fill(0, 24, null), 'hum' => array_fill(0, 24, null)];
         if (is_file(__DIR__ . '/sensor.db')) {
             $sdb = new SQLite3(__DIR__ . '/sensor.db', SQLITE3_OPEN_READONLY);
-            $res = $sdb->query('SELECT CAST(strftime(\'%H\', ts, \'unixepoch\', \'localtime\') AS INTEGER) h, AVG(temp) t, AVG(pm25) p FROM readings WHERE ts >= '
+            $res = $sdb->query('SELECT CAST(strftime(\'%H\', ts, \'unixepoch\', \'localtime\') AS INTEGER) h, AVG(temp) t, AVG(pm25) p, AVG(hum) u FROM readings WHERE ts >= '
                                . strtotime($today) . ' GROUP BY h');
             while ($r = $res->fetchArray(SQLITE3_ASSOC)) {
                 $sensorHourly['temp'][(int)$r['h']] = round($r['t'], 1);
                 $sensorHourly['pm'][(int)$r['h']] = round($r['p']);
+                $sensorHourly['hum'][(int)$r['h']] = round($r['u']);
             }
             $sdb->close();
         }
@@ -411,8 +412,84 @@ try {
             if (count($events) >= 8) { break; }
         }
 
+        // Extra chart data (10 min cache): typical day, weekday rhythm, 7-day heatmap, species per day, confidence spread, discovery, temperature bands.
+        $extra = cached($cacheDir, 'extra_' . $today, 600, function () use ($db, $now, $today) {
+            $x = [];
+            $d30 = date('Y-m-d', $now - 30 * 86400);
+            $typ = array_fill(0, 24, 0);
+            foreach (rows($db, 'SELECT substr(Time,1,2) h, COUNT(*) c FROM detections WHERE Date >= ? AND Date < ? GROUP BY h', [$d30, $today]) as $r) {
+                $typ[(int)$r['h']] = round($r['c'] / 30, 1);
+            }
+            $x['typical'] = $typ;
+
+            $wd = array_fill(0, 7, 0);
+            foreach (rows($db, "SELECT CAST(strftime('%w', Date) AS INTEGER) w, COUNT(*) c, COUNT(DISTINCT Date) d FROM detections WHERE Date >= ? AND Date < ? GROUP BY w",
+                          [date('Y-m-d', $now - 56 * 86400), $today]) as $r) {
+                $wd[((int)$r['w'] + 6) % 7] = $r['d'] > 0 ? round($r['c'] / $r['d']) : 0;
+            }
+            $x['weekday'] = $wd;
+
+            $heat = [];
+            for ($i = 6; $i >= 0; $i--) { $t = $now - $i * 86400; $heat[date('Y-m-d', $t)] = ['d' => date('Y-m-d', $t), 'w' => ((int)date('w', $t) + 6) % 7, 'v' => array_fill(0, 24, 0)]; }
+            foreach (rows($db, 'SELECT Date d, substr(Time,1,2) h, COUNT(*) c FROM detections WHERE Date >= ? GROUP BY Date, h', [date('Y-m-d', $now - 6 * 86400)]) as $r) {
+                if (isset($heat[$r['d']])) { $heat[$r['d']]['v'][(int)$r['h']] = (int)$r['c']; }
+            }
+            $x['heat'] = array_values($heat);
+
+            $pd = [];
+            foreach (rows($db, 'SELECT Date d, COUNT(DISTINCT Sci_Name) s FROM detections WHERE Date >= ? GROUP BY Date', [date('Y-m-d', $now - 29 * 86400)]) as $r) { $pd[$r['d']] = (int)$r['s']; }
+            $perDay = [];
+            for ($i = 29; $i >= 0; $i--) { $d = date('Y-m-d', $now - $i * 86400); $perDay[] = ['d' => $d, 's' => $pd[$d] ?? 0]; }
+            $x['perDay'] = $perDay;
+
+            $ch = array_fill(0, 7, 0);
+            foreach (rows($db, 'SELECT CAST((Confidence - 0.65) * 20 AS INTEGER) b, COUNT(*) c FROM detections WHERE Date >= ? AND Confidence >= 0.65 GROUP BY b', [$d30]) as $r) {
+                $ch[min(6, (int)$r['b'])] += (int)$r['c'];
+            }
+            $x['confHist'] = $ch;
+
+            $disc = [];
+            $cum = 0;
+            foreach (rows($db, 'SELECT substr(f,1,7) m, COUNT(*) c FROM (SELECT Sci_Name, MIN(Date) f FROM detections GROUP BY Sci_Name) GROUP BY m ORDER BY m') as $r) {
+                $cum += (int)$r['c'];
+                $disc[] = ['m' => $r['m'], 'n' => (int)$r['c'], 'cum' => $cum];
+            }
+            $x['discovery'] = $disc;
+
+            // Detections per hour for each 4 C temperature band (own sensor log joined with detections).
+            $bands = [];
+            $hours = 0;
+            if (is_file(__DIR__ . '/sensor.db')) {
+                $sdb = new SQLite3(__DIR__ . '/sensor.db', SQLITE3_OPEN_READONLY);
+                $res = $sdb->query("SELECT strftime('%Y-%m-%d', ts, 'unixepoch', 'localtime') d, strftime('%H', ts, 'unixepoch', 'localtime') h, AVG(temp) t FROM readings GROUP BY d, h");
+                $th = [];
+                while ($r = $res->fetchArray(SQLITE3_ASSOC)) { $th[] = $r; }
+                $sdb->close();
+                if ($th) {
+                    $min = $th[0]['d'];
+                    foreach ($th as $r) { if ($r['d'] < $min) { $min = $r['d']; } }
+                    $cnt = [];
+                    foreach (rows($db, 'SELECT Date d, substr(Time,1,2) h, COUNT(*) c FROM detections WHERE Date >= ? GROUP BY Date, h', [$min]) as $r) { $cnt[$r['d'] . $r['h']] = (int)$r['c']; }
+                    $acc = [];
+                    foreach ($th as $r) {
+                        if ($r['t'] === null) { continue; }
+                        $lo = (int)(floor($r['t'] / 4) * 4);
+                        $acc[$lo]['s'] = ($acc[$lo]['s'] ?? 0) + ($cnt[$r['d'] . $r['h']] ?? 0);
+                        $acc[$lo]['n'] = ($acc[$lo]['n'] ?? 0) + 1;
+                        $hours++;
+                    }
+                    ksort($acc);
+                    foreach ($acc as $lo => $a) { $bands[] = ['lo' => $lo, 'avg' => round($a['s'] / $a['n'], 1), 'n' => $a['n']]; }
+                }
+            }
+            $x['tempBands'] = $bands;
+            $x['tempHours'] = $hours;
+            return $x;
+        });
+
         echo json_encode([
             'status' => 'success',
+            'extra' => $extra,
             'events' => $events,
             'now' => date('Y-m-d H:i:s', $now),
             'season' => $seasonName,

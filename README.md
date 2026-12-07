@@ -6,7 +6,8 @@ A fixed, no-scroll dashboard for [BirdNET-Pi](https://github.com/mcguirepr89/Bir
 - Today's numbers: detections, species, busiest hour, bird of the day, first light, rarest bird
 - Header: date, time, moon phase, season, optional air sensor (temp, humidity, PM2.5, noise)
 - Rotator for new / returning / heard-today birds, with a permanent name list (tap a name to open that bird)
-- Swipeable charts: hourly, 30 days, top 10, species per month, dawn chorus, activity vs weather
+- 14 swipeable charts: activity by hour, 7-day heatmap, detections per day, top birds today, typical day vs today, top 10 all time, species per day, weekly rhythm, species per month, confidence spread, dawn chorus, species discovery, temperature and air today, activity by temperature (the last two need your own sensor)
+- Refresh button in the header
 - Tap any photo for a full viewer with details and sound
 - Page colours follow the bird in the big photo; Dim button; Awake button (keeps the iPad screen on)
 - Up to 20 facts per bird from Wikipedia, cached 30 days
