@@ -6,7 +6,7 @@ A fixed, no-scroll dashboard for [BirdNET-Pi](https://github.com/mcguirepr89/Bir
 - Today's numbers: detections, species, busiest hour, bird of the day, first light, rarest bird
 - Header: date, time, moon phase, season, optional air sensor (temp, humidity, PM2.5, noise)
 - Rotator for new / returning / heard-today birds, with a permanent name list (tap a name to open that bird)
-- 14 swipeable charts: activity by hour, 7-day heatmap, detections per day, top birds today, typical day vs today, top 10 all time, species per day, weekly rhythm, species per month, confidence spread, dawn chorus, species discovery, temperature and air today, activity by temperature (the last two need your own sensor)
+- 16 swipeable charts: activity by hour, 7-day heatmap, detections per day, top birds today, typical day vs today, top 10 all time, species per day, weekly rhythm, species per month, confidence spread, dawn chorus (tap a dot to see which bird was first that day), after dark (birds heard 21:00–04:30), night calendar (who called on which of the last 30 nights), species discovery, temperature and air today, activity by temperature (the last two need your own sensor)
 - Refresh button in the header
 - Pi status pill: floating window with temperature, memory, swap, CPU load, disk, Wi-Fi signal, power (under-voltage), uptime, biggest memory users and BirdNET service health. The pill's dot shows overall health (green / amber / red); the window refreshes every 5 s while open
 - Breathing "Listening" pill in the header: green when BirdNET is recording and analysing fresh audio, amber for a warning (hot, low memory, power), red for "Not listening", "No audio" or "No connection"

@@ -128,6 +128,11 @@ body.dim #app{opacity:.45}
 .pir u{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:8px;text-decoration:none}
 #brefresh{font-size:14px;line-height:1;padding:2px 9px}
 #cdots b.on{background:var(--acc)}
+.mks{position:absolute;left:0;right:0;top:0;bottom:15px}
+.mk{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;cursor:pointer}
+.mk i{position:absolute;left:8px;top:8px;width:6px;height:6px;border-radius:3px;background:var(--acc)}
+.mk.sel i{background:#fff;width:8px;height:8px;left:7px;top:7px}
+.mk em{position:absolute;left:11px;bottom:19px;-webkit-transform:translateX(-50%);transform:translateX(-50%);font-style:normal;font-size:9px;color:var(--txt);background:var(--card);padding:0 3px;border-radius:3px;white-space:nowrap}
 .cw{display:flex;height:138px}
 .yax{width:30px;flex:none;display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:9px;color:var(--mut);padding:0 5px 15px 0}
 .plot{flex:1;position:relative;min-width:0}
@@ -592,6 +597,16 @@ function chart(o) {
     }
     h += '</svg>';
   }
+  if (o.marks) {
+    // Tap dots over the plot, same x/y maths as the lines. m: {i, v, min, max, label, sel, tap}
+    h += '<div class="mks">';
+    for (i = 0; i < o.marks.length; i++) {
+      var m = o.marks[i];
+      h += '<b class="mk' + (m.sel ? ' sel' : '') + '" data-i="' + m.i + '" style="left:' + ((m.i + 0.5) / o.n * 100).toFixed(2) + '%;top:' +
+        (95 - (m.v - m.min) / ((m.max - m.min) || 1) * 90).toFixed(2) + '%"><i></i>' + (m.label ? '<em>' + esc(m.label) + '</em>' : '') + '</b>';
+    }
+    h += '</div>';
+  }
   return h + '</div></div>';
 }
 function hbars(rows) {
@@ -612,6 +627,7 @@ function range(arr) {
   return mx < mn ? null : [mn, mx];
 }
 function maxOf(a) { var m = 1; for (var i = 0; i < a.length; i++) { if (a[i] > m) { m = a[i]; } } return m; }
+var dawnSel = -1;   // day picked on the Dawn chorus chart (-1 = latest)
 var CHARTS = [
   { t: 'Activity by hour', f: function () {
       var mx = maxOf(D.hourly);
@@ -636,9 +652,32 @@ var CHARTS = [
       var rf = range(f.concat(s));
       if (!rf) { return { n: '', h: '<div class="fact">Not enough data yet.</div>' }; }
       var lo = Math.floor(rf[0] / 30) * 30, hi = Math.ceil(rf[1] / 30) * 30;
-      return { n: 'first bird after 04:00 (solid) vs sunrise (dashed)', h: chart({ n: f.length, yl: [hm(hi), hm((lo + hi) / 2), hm(lo)],
-        xl: function (k) { return parseInt(D.dawn[k].d.slice(8), 10) + ' ' + MON[parseInt(D.dawn[k].d.slice(5, 7), 10) - 1]; }, every: 5,
+      var marks = [], sel = (dawnSel >= 0 && dawnSel < f.length) ? dawnSel : f.length - 1, e;
+      while (dawnSel < 0 && sel > 0 && f[sel] === null) { sel--; }   // today may have no bird yet
+      for (i = 0; i < f.length; i++) {
+        if (f[i] === null) { continue; }
+        marks.push({ i: i, v: f[i], min: lo, max: hi, sel: i === sel, label: s[i] - f[i] >= 45 ? D.dawn[i].n : '' });
+      }
+      e = D.dawn[sel];
+      var note = e.n ? DAYS[new Date(+e.d.slice(0, 4), +e.d.slice(5, 7) - 1, +e.d.slice(8)).getDay()] + ' ' + parseInt(e.d.slice(8), 10) + ' ' + MON[parseInt(e.d.slice(5, 7), 10) - 1] +
+        ' · first heard ' + e.t + ' · ' + e.n : 'tap a dot to see the first bird of that day';
+      return { n: note, after: function () {
+          var mk = $('cbody').querySelectorAll('.mk');
+          for (var q = 0; q < mk.length; q++) { mk[q].onclick = function () { dawnSel = parseInt(this.getAttribute('data-i'), 10); showChart(chartIdx); chartPause = new Date().getTime() + 40000; }; }
+        },
+        h: chart({ n: f.length, yl: [hm(hi), hm((lo + hi) / 2), hm(lo)],
+        xl: function (k) { return parseInt(D.dawn[k].d.slice(8), 10) + ' ' + MON[parseInt(D.dawn[k].d.slice(5, 7), 10) - 1]; }, every: 5, marks: marks,
         lines: [{ v: s, min: lo, max: hi, color: '#e5b062', dash: 1 }, { v: f, min: lo, max: hi, color: 'var(--acc)' }] }) }; } },
+  { t: 'After dark', f: function () {
+      var t = D.extra.night.top, v = [], i;
+      for (i = 0; i < t.length; i++) { v.push({ name: t[i].name + ' · ' + t[i].nights + ' nights', c: t[i].c }); }
+      return { n: 'birds heard 21:00–04:30 · all time · bar length = detections', h: hbars(v) }; } },
+  { t: 'Night calendar', f: function () {
+      var g = D.extra.night.grid, days = D.extra.night.days, i, on = 0;
+      if (!g.length) { return { n: '', h: '<div class="fact">No night detections yet.</div>' }; }
+      for (i = 0; i < g[0].v.length; i++) { if (g[0].v[i]) { on++; } }
+      return { n: g[0].name + ' called on ' + on + ' of the last 30 nights',
+        h: heat(g.map(function (r) { return { lab: r.name, v: r.v }; }), { lw: 135, xl: function (k) { return k % 5 === 0 ? parseInt(days[k].slice(8), 10) + ' ' + MON[parseInt(days[k].slice(5, 7), 10) - 1] : ''; } }) }; } },
   { t: 'Temperature & air today', f: function () {
       var sh = D.sensorHourly, rt = range(sh.temp), rp = range(sh.pm), rh = range(sh.hum), pts = 0, i;
       for (i = 0; i < 24; i++) { if (sh.temp[i] !== null) { pts++; } }
@@ -688,18 +727,20 @@ var CHARTS = [
   { t: 'Top birds today', f: function () { return { n: 'today · bar length = detections', h: hbars(D.todaySpecies.slice(0, 10)) }; } }
 ];
 var ORDER = ['Activity by hour', 'Activity heatmap', 'Detections per day', 'Top birds today', 'Typical day vs today', 'Top 10 species',
-  'Species per day', 'Weekly rhythm', 'Species per month', 'Confidence spread', 'Dawn chorus', 'Species discovery', 'Temperature & air today', 'Activity by temperature'];
+  'Species per day', 'Weekly rhythm', 'Species per month', 'Confidence spread', 'Dawn chorus', 'After dark', 'Night calendar', 'Species discovery', 'Temperature & air today', 'Activity by temperature'];
 CHARTS.sort(function (a, b) { return ORDER.indexOf(a.t) - ORDER.indexOf(b.t); });
-function heat(rows) {
-  var mx = 1, i, k, days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], h = '<div class="hmw">';
-  for (i = 0; i < rows.length; i++) { for (k = 0; k < 24; k++) { if (rows[i].v[k] > mx) { mx = rows[i].v[k]; } } }
+// rows: {w | lab, v[]}; opt (optional): lw label width px, xl(k) axis text ('' for none). Default = 24 hour columns, weekday rows.
+function heat(rows, opt) {
+  var mx = 1, i, k, days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], h = '<div class="hmw">', n = rows[0].v.length;
+  var lw = opt ? 'style="width:' + opt.lw + 'px"' : '';
+  for (i = 0; i < rows.length; i++) { for (k = 0; k < n; k++) { if (rows[i].v[k] > mx) { mx = rows[i].v[k]; } } }
   for (i = 0; i < rows.length; i++) {
-    h += '<div class="hmr"><span>' + days[rows[i].w] + '</span>';
-    for (k = 0; k < 24; k++) { h += '<i style="opacity:' + (rows[i].v[k] ? (0.15 + 0.85 * rows[i].v[k] / mx).toFixed(2) : 0.05) + '"></i>'; }
+    h += '<div class="hmr"><span ' + lw + '>' + esc(rows[i].lab || days[rows[i].w]) + '</span>';
+    for (k = 0; k < n; k++) { h += '<i style="opacity:' + (rows[i].v[k] ? (0.15 + 0.85 * rows[i].v[k] / mx).toFixed(2) : 0.05) + '"></i>'; }
     h += '</div>';
   }
-  h += '<div class="hmx"><span></span>';
-  for (k = 0; k < 24; k++) { h += '<u>' + (k % 3 === 0 ? '<b>' + pad(k) + 'h</b>' : '') + '</u>'; }
+  h += '<div class="hmx"><span ' + lw + '></span>';
+  for (k = 0; k < n; k++) { h += '<u>' + (opt ? (opt.xl(k) ? '<b>' + esc(opt.xl(k)) + '</b>' : '') : (k % 3 === 0 ? '<b>' + pad(k) + 'h</b>' : '')) + '</u>'; }
   return h + '</div></div>';
 }
 function showChart(i) {
@@ -708,6 +749,7 @@ function showChart(i) {
   $('ctitle').textContent = CHARTS[chartIdx].t;
   $('cnote').textContent = c.n;
   $('cbody').innerHTML = c.h;
+  if (c.after) { c.after(); }
   var d = '', k;
   for (k = 0; k < CHARTS.length; k++) { d += '<b data-i="' + k + '"' + (k === chartIdx ? ' class="on"' : '') + '></b>'; }
   $('cdots').innerHTML = d;

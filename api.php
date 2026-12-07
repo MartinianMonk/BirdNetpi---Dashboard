@@ -335,17 +335,18 @@ try {
         $sun = sun_minutes($now);
 
         // Dawn chorus: first detection after 04:00 vs sunrise, last 30 days.
-        $dawn = cached($cacheDir, 'dawn_' . $today, 600, function () use ($db, $now) {
+        $dawn = cached($cacheDir, 'dawn2_' . $today, 600, function () use ($db, $now) {
             $first = [];
-            foreach (rows($db, "SELECT Date d, MIN(Time) f FROM detections WHERE Date >= ? AND Time >= '04:00:00' GROUP BY Date",
-                          [date('Y-m-d', $now - 29 * 86400)]) as $r) { $first[$r['d']] = $r['f']; }
+            $who = [];
+            foreach (rows($db, "SELECT Date d, MIN(Time) f, Com_Name n FROM detections WHERE Date >= ? AND Time >= '04:00:00' GROUP BY Date",
+                          [date('Y-m-d', $now - 29 * 86400)]) as $r) { $first[$r['d']] = $r['f']; $who[$r['d']] = $r['n']; }
             $o = [];
             for ($i = 29; $i >= 0; $i--) {
                 $t = $now - $i * 86400;
                 $d = date('Y-m-d', $t);
                 $s = sun_minutes($t);
                 $f = isset($first[$d]) ? (int)substr($first[$d], 0, 2) * 60 + (int)substr($first[$d], 3, 2) : null;
-                $o[] = ['d' => $d, 'f' => $f, 's' => $s[0]];
+                $o[] = ['d' => $d, 'f' => $f, 's' => $s[0], 'n' => $who[$d] ?? null, 't' => isset($first[$d]) ? substr($first[$d], 0, 5) : null];
             }
             return $o;
         });
@@ -514,6 +515,25 @@ try {
                 $disc[] = ['m' => $r['m'], 'n' => (int)$r['c'], 'cum' => $cum];
             }
             $x['discovery'] = $disc;
+
+            // After dark: detections 21:00-04:30. A night belongs to the evening's date (a 01:20 call counts for the day before).
+            $nd = "CASE WHEN Time < '04:30:00' THEN date(Date, '-1 day') ELSE Date END";
+            $top = [];
+            foreach (rows($db, "SELECT Com_Name n, COUNT(*) c, COUNT(DISTINCT $nd) nights FROM detections WHERE Time >= '21:00:00' OR Time < '04:30:00' GROUP BY Com_Name ORDER BY c DESC LIMIT 8") as $r) {
+                $top[] = ['name' => $r['n'], 'c' => (int)$r['c'], 'nights' => (int)$r['nights']];
+            }
+            $days = [];
+            for ($i = 29; $i >= 0; $i--) { $days[date('Y-m-d', $now - $i * 86400)] = count($days); }
+            $g = [];
+            foreach (rows($db, "SELECT Com_Name n, $nd nd, COUNT(*) c FROM detections WHERE (Time >= '21:00:00' OR Time < '04:30:00') AND Date >= ? GROUP BY n, nd",
+                          [date('Y-m-d', $now - 29 * 86400)]) as $r) {
+                if (!isset($days[$r['nd']])) { continue; }
+                if (!isset($g[$r['n']])) { $g[$r['n']] = ['name' => $r['n'], 'v' => array_fill(0, 30, 0), 'sum' => 0]; }
+                $g[$r['n']]['v'][$days[$r['nd']]] = (int)$r['c'];
+                $g[$r['n']]['sum'] += (int)$r['c'];
+            }
+            usort($g, function ($a, $b) { return $b['sum'] - $a['sum']; });
+            $x['night'] = ['top' => $top, 'grid' => array_slice($g, 0, 5), 'days' => array_keys($days)];
 
             // Detections per hour for each 4 C temperature band (own sensor log joined with detections).
             $bands = [];
