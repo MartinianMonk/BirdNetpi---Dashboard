@@ -7,9 +7,11 @@ A fixed, no-scroll dashboard for [BirdNET-Pi](https://github.com/mcguirepr89/Bir
 - Header: date, time, moon phase, season, optional air sensor (temp, humidity, PM2.5, noise)
 - Rotator for new / returning / heard-today birds, with a permanent name list (tap a name to open that bird)
 - 16 swipeable charts: activity by hour, 7-day heatmap, detections per day, top birds today, typical day vs today, top 10 all time, species per day, weekly rhythm, species per month, confidence spread, dawn chorus (tap a dot to see which bird was first that day), after dark (birds heard 21:00–04:30), night calendar (who called on which of the last 30 nights), species discovery, temperature and air today, activity by temperature (the last two need your own sensor)
-- Refresh button in the header
-- Pi status pill: floating window with temperature, memory, swap, CPU load, disk, Wi-Fi signal, power (under-voltage), uptime, biggest memory users and BirdNET service health. The pill's dot shows overall health (green / amber / red); the window refreshes every 5 s while open
-- Breathing "Listening" pill in the header: green when BirdNET is recording and analysing fresh audio, amber for a warning (hot, low memory, power), red for "Not listening", "No audio" or "No connection"
+- Header: Refresh, Settings and the breathing "Listening" pill (green when BirdNET is recording and analysing fresh audio, amber for a warning, red for "Not listening", "No audio" or "No connection")
+- Settings window: big switches for Alerts, Alert sound, Detection beep (short beeps when new detections arrive), Moon alert (bubble on new and full moon days), Dim and Keep awake, plus a row that opens the Pi status window. A dot on the Settings button shows when the Pi is not healthy
+- Pi status window: temperature, memory, swap, CPU load, disk, Wi-Fi signal, power (under-voltage), uptime, biggest memory users and BirdNET service health; refreshes every 5 s while open
+- Weather and moon window (tap the sensor readings or the moon text): your own sensor first (temperature and trend, humidity, PM2.5, PM10, noise, feels-like, dew point, hourly chart, pressure once a BME280 is added), then sun and moon times, then a clearly labelled internet forecast from Open-Meteo
+- Tonight panel (tap the Listening pill): birds heard since sunset with counts, last time and best confidence, plus a 24-hour ring clock per species over 90 days (night 21:00–04:30 shaded)
 - Restart Pi button inside the Pi window (asks to confirm, then reboots the Pi; no login, so anyone on your LAN who opens the page can use it). Needs passwordless `sudo` for the dashboard user
 - Swipe the rotator left or right for the next or previous bird; tap a bird's name or photo to open its details
 - Tap any photo for a full viewer with details and sound
