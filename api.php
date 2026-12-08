@@ -98,8 +98,12 @@ function moon_info($ts) {
     $age = fmod(($ts - 947182440) / 86400, $syn);
     if ($age < 0) { $age += $syn; }
     $names = ['New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous', 'Full Moon', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent'];
-    $idx = (int)floor($age / $syn * 8 + 0.5) % 8;
-    return ['name' => $names[$idx], 'idx' => $idx, 'lit' => (int)round((1 - cos(2 * M_PI * $age / $syn)) / 2 * 100)];
+    // New, quarters and full only within a day of the exact phase; crescents and gibbous fill the rest.
+    $idx = 0;
+    if ($age >= 1 && $age <= $syn - 1) { $idx = 1; foreach ([6.38, 8.38, 13.77, 15.77, 21.15, 23.15] as $k => $e) { if ($age >= $e) { $idx = $k + 2; } } }
+    $dFull = 14.765 - $age; if ($dFull < 0) { $dFull += $syn; }
+    return ['name' => $names[$idx], 'idx' => $idx, 'lit' => (int)round((1 - cos(2 * M_PI * $age / $syn)) / 2 * 100),
+            'age' => round($age, 1), 'nextNew' => (int)($ts + ($syn - $age) * 86400), 'nextFull' => (int)($ts + $dFull * 86400)];
 }
 
 function sun_minutes($ts) {
@@ -321,7 +325,7 @@ try {
             return $m;
         });
 
-        $todaySpecies = rows($db, 'SELECT Com_Name name, Sci_Name sci, COUNT(*) c, MAX(Time) last, MIN(Time) first FROM detections WHERE Date = ? GROUP BY Sci_Name ORDER BY c DESC', [$today]);
+        $todaySpecies = rows($db, 'SELECT Com_Name name, Sci_Name sci, COUNT(*) c, MAX(Time) last, MIN(Time) first, MAX(Confidence) conf FROM detections WHERE Date = ? GROUP BY Sci_Name ORDER BY c DESC', [$today]);
         $todaySp = count($todaySpecies);
         $topBird = $todaySpecies ? ['name' => $todaySpecies[0]['name'], 'c' => (int)$todaySpecies[0]['c']] : null;
         $firstBird = null;
@@ -404,10 +408,12 @@ try {
         $firsts = cached($cacheDir, 'firsts_' . $today, 60, function () use ($db, $now, $today, $seasonName, $seasonStart) {
             $firsts = [];
             $seen = [];
-            $add = function ($kind, $r, $note) use (&$firsts, &$seen, $now, $today) {
-                if (isset($seen[$r['Sci_Name']])) { return; }
+            $weekAgo = date('Y-m-d H:i:s', $now - 7 * 86400);   // an entry stays in the list for at most a week
+            $add = function ($kind, $r, $note) use (&$firsts, &$seen, $now, $today, $db, $weekAgo) {
+                if (isset($seen[$r['Sci_Name']]) || $r['f'] < $weekAgo) { return; }
                 $seen[$r['Sci_Name']] = true;
                 $firsts[] = [
+                    'conf' => (float)one($db, 'SELECT MAX(Confidence) FROM detections WHERE Sci_Name = ? AND Date >= ?', [$r['Sci_Name'], substr($r['f'], 0, 10)]),
                     'kind' => $kind, 'name' => $r['Com_Name'], 'sci' => $r['Sci_Name'],
                     'ts' => $r['f'], 'age' => $now - strtotime($r['f']),
                     'days' => (int)round((strtotime($today) - strtotime(substr($r['f'], 0, 10))) / 86400),

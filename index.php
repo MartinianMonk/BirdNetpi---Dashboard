@@ -82,7 +82,13 @@ body.dim #app{opacity:.45}
 .tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.8px;padding:2px 6px;border-radius:4px;color:#10170f;background:#9aa89c;text-transform:uppercase;white-space:nowrap}
 .tag.today{background:var(--line);color:var(--txt)}
 #rfacts{flex:none;height:100px;overflow-y:auto;-webkit-overflow-scrolling:touch}
-#rlist{width:212px;flex:none;border-left:1px solid var(--line);overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;padding:4px 0}
+#rside{width:212px;flex:none;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#rsA{flex:0 1 auto;max-height:46%;display:flex;flex-direction:column;min-height:0;border-bottom:1px solid var(--line)}
+#rsB{flex:1;display:flex;flex-direction:column;min-height:0}
+.rl{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;min-height:0}
+#rsA .sec,#rsB .sec{flex:none;background:var(--card)}
+#rconf{margin-left:7px;font-size:10px;color:var(--acc);white-space:nowrap}
+#cnum{font-size:10px;color:var(--mut);margin-right:8px;flex:none}
 .sec{font-size:9px;color:var(--mut);text-transform:uppercase;letter-spacing:1.4px;padding:6px 10px 3px}
 .ri{display:flex;align-items:center;height:25px;padding:0 10px;font-size:12px;cursor:pointer}
 .ri i{width:7px;height:7px;border-radius:4px;background:var(--line);margin-right:7px;flex:none}
@@ -94,7 +100,7 @@ body.dim #app{opacity:.45}
 #cdots{display:flex}
 #cdots{flex:none}
 .hd em{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cdots b{width:9px;height:8px;border-radius:4px;background:var(--line);margin-left:4px;cursor:pointer}
+#cdots b{width:4px;height:4px;padding:6px 2px;border-radius:50%;background:var(--line);background-clip:content-box;-webkit-background-clip:content-box;cursor:pointer}
 .hmw{display:flex;flex-direction:column;height:138px}
 .hmr{flex:1;display:flex;align-items:stretch;margin-bottom:2px}
 .hmr span{width:30px;flex:none;font-size:9px;color:var(--mut);text-align:right;padding-right:5px;line-height:1.9}
@@ -217,13 +223,16 @@ body.dim #app{opacity:.45}
         <div id="rbird">
           <div class="hd">New, returning &amp; heard today<i></i><span id="rcount"></span></div>
           <div id="rphoto" class="pbox"><div class="bg"></div><img id="rimg" class="ph" alt=""></div>
-          <div id="rhead"><div id="rname"></div><span id="rtag" class="tag"></span></div>
+          <div id="rhead"><div id="rname"></div><span id="rtag" class="tag"></span><span id="rconf"></span></div>
           <div id="rfacts"></div>
         </div>
-        <div id="rlist"></div>
+        <div id="rside">
+          <div id="rsA"><div class="sec">New · returning · 1st this season</div><div id="rlistA" class="rl"></div></div>
+          <div id="rsB"><div class="sec" id="hB">Heard today</div><div id="rlistB" class="rl"></div></div>
+        </div>
       </div>
       <div id="chartbox" class="box">
-        <div class="hd"><span id="ctitle"></span><em id="cnote"></em><i></i><div id="cdots"></div></div>
+        <div class="hd"><span id="ctitle"></span><em id="cnote"></em><i></i><span id="cnum"></span><div id="cdots"></div></div>
         <div id="cbody"></div>
       </div>
     </div>
@@ -486,14 +495,14 @@ function buildItems() {
     seen[f.sci] = 1;
     var tag = f.kind === 'new' ? 'New species' : f.kind === 'return' ? 'Back after ' + f.note : 'Season’s first · ' + f.note;
     s = tm[f.sci];
-    out.push({ kind: f.kind, name: f.name, sci: f.sci, tag: tag + ' · ' + ago(f.age),
+    out.push({ kind: f.kind, name: f.name, sci: f.sci, tag: tag + ' · ' + ago(f.age), conf: Math.max(f.conf || 0, s ? s.conf : 0),
                m: s ? '×' + s.c + ' ' + s.last.slice(0, 5) : ago(f.age) });
   }
   var ts = D.todaySpecies.slice(0).sort(function (a, b) { return a.last < b.last ? 1 : -1; });
   for (i = 0; i < ts.length; i++) {
     s = ts[i];
     if (seen[s.sci]) { continue; }
-    out.push({ kind: 'today', name: s.name, sci: s.sci, tag: 'Heard ' + s.c + '× today · last ' + s.last.slice(0, 5),
+    out.push({ kind: 'today', name: s.name, sci: s.sci, conf: s.conf, tag: 'Heard ' + s.c + '× today · last ' + s.last.slice(0, 5),
                m: '×' + s.c + ' ' + s.last.slice(0, 5) });
   }
   return out;
@@ -504,18 +513,18 @@ function renderRotator() {
   items = list;
   if (sig !== itemsSig) {
     itemsSig = sig;
-    var h = '', nf = 0, shownF = false, shownT = false;
-    for (i = 0; i < list.length; i++) { if (list[i].kind !== 'today') { nf++; } }
+    var hA = '', hB = '', nf = 0;
     for (i = 0; i < list.length; i++) {
       var it = list[i];
-      if (it.kind !== 'today' && !shownF) { shownF = true; h += '<div class="sec">New · returning · 1st this season</div>'; }
-      if (it.kind === 'today' && !shownT) { shownT = true; h += '<div class="sec">Heard today · ' + (list.length - nf) + ' more</div>'; }
-      h += '<div class="ri ' + it.kind + '" data-sci="' + esc(it.sci) + '"><i></i><span class="n">' + esc(it.name) +
+      var row = '<div class="ri ' + it.kind + '" data-sci="' + esc(it.sci) + '"><i></i><span class="n">' + esc(it.name) +
         '</span><span class="m">' + esc(it.m) + '</span></div>';
+      if (it.kind === 'today') { hB += row; } else { hA += row; nf++; }
     }
-    $('rlist').innerHTML = h || '<div class="sec">No birds yet today</div>';
+    $('hB').textContent = 'Heard today · ' + (list.length - nf) + ' more';
+    $('rlistA').innerHTML = hA || '<div class="sec">None in the last 7 days</div>';
+    $('rlistB').innerHTML = hB || '<div class="sec">No birds yet today</div>';
     // Direct handlers: iOS Safari ignores taps on plain divs when the handler is delegated.
-    var rows = $('rlist').querySelectorAll('.ri');
+    var rows = $('rot').querySelectorAll('.ri');
     for (i = 0; i < rows.length; i++) { rows[i].onclick = pickBird; }
   }
   var found = false;
@@ -534,6 +543,7 @@ function paintRotator() {
   $('rtag').style.display = '';
   $('rtag').className = 'tag ' + it.kind;
   $('rtag').textContent = it.tag;
+  $('rconf').textContent = it.conf ? 'best ' + Math.round(it.conf * 100) + '%' : '';
   paintRcount();
   setImg($('rimg'), it.sci);
   if (pool.length) {
@@ -554,13 +564,13 @@ function paintRcount() {
 $('rcount').onclick = function () { pausedUntil = 0; paintRcount(); };
 function selectBird(sci, keepScroll) {
   selSci = sci;
-  var rows = $('rlist').querySelectorAll('.ri'), sel = null, i;
+  var rows = $('rot').querySelectorAll('.ri'), sel = null, i;
   for (i = 0; i < rows.length; i++) {
     var on = rows[i].getAttribute('data-sci') === sci;
     rows[i].className = rows[i].className.replace(' sel', '') + (on ? ' sel' : '');
     if (on) { sel = rows[i]; }
   }
-  if (sel && !keepScroll) { $('rlist').scrollTop = Math.max(0, sel.offsetTop - 80); }
+  if (sel && !keepScroll) { sel.parentNode.scrollTop = Math.max(0, sel.offsetTop - 80); }
   paintRotator();
   var k = findItem(sci);
   if (k >= 0) { loadBird(sci, items[k].name, function () { if (selSci === sci) { paintRotator(); } }); }
@@ -750,6 +760,7 @@ function showChart(i) {
   $('cnote').textContent = c.n;
   $('cbody').innerHTML = c.h;
   if (c.after) { c.after(); }
+  $('cnum').textContent = (chartIdx + 1) + ' / ' + CHARTS.length;
   var d = '', k;
   for (k = 0; k < CHARTS.length; k++) { d += '<b data-i="' + k + '"' + (k === chartIdx ? ' class="on"' : '') + '></b>'; }
   $('cdots').innerHTML = d;
@@ -1147,7 +1158,7 @@ window.bwTest = function (kind) {
 /* ---------- touch scrolling + auto-scroll ---------- */
 var scr = { rfacts: { touch: 0, hold: 0, end: false } };
 $('rfacts').addEventListener('touchstart', function () { scr.rfacts.touch = new Date().getTime(); }, false);
-var SCROLLABLE = { rlist: 1, rfacts: 1, vinfo: 1, picard: 1 };
+var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1 };
 document.addEventListener('touchmove', function (e) {
   var n = e.target;
   while (n && n !== document.body) { if (SCROLLABLE[n.id]) { return; } n = n.parentNode; }
