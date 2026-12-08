@@ -667,6 +667,7 @@ function range(arr) {
   return mx < mn ? null : [mn, mx];
 }
 function maxOf(a) { var m = 1; for (var i = 0; i < a.length; i++) { if (a[i] > m) { m = a[i]; } } return m; }
+var tempSel = -1;   // hour picked on the Temperature chart (-1 = latest)
 var dawnSel = -1;   // day picked on the Dawn chorus chart (-1 = latest)
 var CHARTS = [
   { t: 'Activity by hour', f: function () {
@@ -725,10 +726,19 @@ var CHARTS = [
       var lines = [{ v: sh.temp, min: rt[0], max: rt[1], color: '#e5b062' }];
       if (rh) { lines.push({ v: sh.hum, min: rh[0], max: rh[1], color: '#7fc0d6' }); }
       if (rp) { lines.push({ v: sh.pm, min: rp[0], max: rp[1], color: '#d0524a', dash: 1 }); }
-      var tm = (rt[0] + rt[1]) / 2;
-      return { n: 'temp ' + Math.round(rt[0]) + '–' + Math.round(rt[1]) + '°C (amber) · humidity ' + (rh ? rh[0] + '–' + rh[1] + '%' : '–') + ' (blue) · PM2.5 ' + (rp ? rp[0] + '–' + rp[1] : '–') + ' (red dashed)',
+      var tm = (rt[0] + rt[1]) / 2, marks = [], sel = -1;
+      for (i = 0; i < 24; i++) { if (sh.temp[i] !== null) { sel = i; } }   // default: latest hour
+      if (tempSel >= 0 && sh.temp[tempSel] !== null) { sel = tempSel; }
+      for (i = 0; i < 24; i++) {
+        if (sh.temp[i] !== null) { marks.push({ i: i, v: sh.temp[i], min: rt[0], max: rt[1], sel: i === sel }); }
+      }
+      var note = pad(sel) + ':00 · ' + sh.temp[sel] + '°C' + (sh.hum[sel] !== null ? ' · ' + sh.hum[sel] + ' %' : '') + (sh.pm[sel] !== null ? ' · PM2.5 ' + sh.pm[sel] : '') + ' · tap a dot for another hour';
+      return { n: note, after: function () {
+          var mk = $('cbody').querySelectorAll('.mk');
+          for (var q = 0; q < mk.length; q++) { mk[q].onclick = function () { tempSel = parseInt(this.getAttribute('data-i'), 10); showChart(chartIdx); chartPause = new Date().getTime() + 40000; }; }
+        },
         h: chart({ n: 24, yl: [Math.round(rt[1]) + '°', Math.round(tm) + '°', Math.round(rt[0]) + '°'],
-          xl: function (k) { return pad(k) + 'h'; }, every: 3, lines: lines }) }; } },
+          xl: function (k) { return pad(k) + 'h'; }, every: 3, lines: lines, marks: marks }) }; } },
   { t: 'Activity by temperature', f: function () {
       var X = D.extra, b = X.tempBands, i;
       if (X.tempHours < 24 || !b.length) { return { n: '', h: '<div class="fact">Collecting data: needs about a day of sensor readings (' + X.tempHours + ' hours so far). It compares bird activity with temperature.</div>' }; }
