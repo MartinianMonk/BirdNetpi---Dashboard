@@ -159,9 +159,13 @@ body.dim #app{opacity:.45}
 .yax{width:30px;flex:none;display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:9px;color:var(--mut);padding:0 5px 15px 0}
 .plot{flex:1;position:relative;min-width:0}
 .bars{display:flex;height:100%}
-.b{flex:1;display:flex;flex-direction:column;margin:0 1px;min-width:0}
-.bi{flex:1;display:flex;align-items:flex-end;border-bottom:1px solid var(--line)}
-.bi i{display:block;width:100%;background:var(--acc);border-radius:2px 2px 0 0;min-height:1px;transition:background-color 1.5s}
+.b{flex:1;display:flex;flex-direction:column;margin:0;min-width:0}
+.bi{flex:1;display:flex;align-items:flex-end;border-bottom:1px solid var(--line);background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.07)) 0 0/100% 1px no-repeat,linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.07)) 0 50%/100% 1px no-repeat}
+.bi i{display:block;position:relative;min-height:1px;transition:background-color 1.5s;background-color:var(--acc)}
+.bi i em{position:absolute;left:50%;bottom:100%;-webkit-transform:translateX(-50%);transform:translateX(-50%);font-style:normal;font-size:9px;color:var(--txt);white-space:nowrap;margin-bottom:2px}
+.pkc .bars{padding-top:13px;box-sizing:border-box}
+.pkc .yax{padding-top:13px}
+.bi i{width:56%;margin:0 auto;border-radius:5px 5px 0 0;background-image:linear-gradient(to top,rgba(16,23,15,.5),rgba(16,23,15,0))}
 .b u{display:block;height:15px;position:relative;text-decoration:none}
 .b u span{position:absolute;left:50%;top:2px;-webkit-transform:translateX(-50%);transform:translateX(-50%);font-size:9px;color:var(--mut);white-space:nowrap}
 .plot svg{position:absolute;left:0;right:0;top:0;bottom:15px;width:100%;height:calc(100% - 15px)}
@@ -171,7 +175,7 @@ body.dim #app{opacity:.45}
 .hr span{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:85%}
 .hr s{position:absolute;right:8px;top:0;font-size:10.5px;text-decoration:none;color:var(--mut)}
 .hr:nth-child(even) s{right:0}
-.hr div{height:5px;background:var(--acc);border-radius:3px;margin-top:2px}
+.hr div{height:5px;background:var(--acc) linear-gradient(to right,rgba(16,23,15,.45),rgba(16,23,15,0));border-radius:3px;margin-top:2px}
 #viewer{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.8);display:none;z-index:50}
 #viewer.on{display:block}
 #vcard{position:absolute;left:22px;right:22px;top:22px;bottom:22px;background:var(--card);border-radius:16px;display:flex;overflow:hidden}
@@ -609,13 +613,14 @@ function pickBird() {
 /* ---------- charts (swipe left/right) ---------- */
 // o: n, bars[], yl[top,mid,bottom], xl(i), every, hl, lines[{v,min,max,color,dash}]
 function chart(o) {
-  var i, h = '<div class="cw"><div class="yax"><span>' + o.yl[0] + '</span><span>' + o.yl[1] + '</span><span>' + o.yl[2] + '</span></div><div class="plot"><div class="bars">';
-  var mx = 1;
-  if (o.bars) { for (i = 0; i < o.bars.length; i++) { if (o.bars[i] > mx) { mx = o.bars[i]; } } }
+  var i, mx = 1, top = -1, peak = o.bars && !o.lines;   // peak: write the value above the tallest bar
+  if (o.bars) { for (i = 0; i < o.bars.length; i++) { if (o.bars[i] > mx) { mx = o.bars[i]; top = i; } } }
   if (o.max) { mx = o.max; }
+  var h = '<div class="cw' + (peak ? ' pkc' : '') + '"><div class="yax"><span>' + o.yl[0] + '</span><span>' + o.yl[1] + '</span><span>' + o.yl[2] + '</span></div><div class="plot"><div class="bars">';
   for (i = 0; i < o.n; i++) {
     h += '<div class="b"><div class="bi">' + (o.bars ? '<i style="height:' + (o.bars[i] / mx * 100) + '%;' +
-      (o.hl !== undefined && i !== o.hl ? 'opacity:.5' : '') + '"></i>' : '') + '</div><u>' +
+      (o.col ? 'background-color:' + o.col(i) + ';' : '') + (o.hl !== undefined && i !== o.hl ? 'opacity:.5' : '') + '">' +
+      (peak && i === top ? '<em>' + fmt(o.bars[i]) + '</em>' : '') + '</i>' : '') + '</div><u>' +
       (i % o.every === 0 ? '<span>' + esc(o.xl(i)) + '</span>' : '') + '</u></div>';
   }
   h += '</div>';
@@ -752,7 +757,8 @@ var CHARTS = [
   { t: 'Confidence spread', f: function () {
       var H = D.extra.confHist, mx = maxOf(H);
       return { n: 'detections by confidence · last 30 days', h: chart({ n: H.length, bars: H, yl: [fmt(mx), fmt(Math.round(mx / 2)), 0],
-        xl: function (k) { return (65 + k * 5) + (k === 6 ? '%+' : '%'); }, every: 1 }) }; } },
+        xl: function (k) { return (65 + k * 5) + (k === 6 ? '%+' : '%'); }, every: 1,
+        col: function (k) { var t = k / 6; return 'rgb(' + Math.round(229 - 150 * t) + ',' + Math.round(176 - 13 * t) + ',' + Math.round(98 + 8 * t) + ')'; } }) }; } },
   { t: 'Species discovery', f: function () {
       var d = D.extra.discovery.slice(-12), v = [], i;
       for (i = 0; i < d.length; i++) { v.push(d[i].cum); }
