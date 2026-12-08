@@ -262,7 +262,7 @@ body.dim #app{opacity:.45}
   <div id="top">
     <div id="brand">BIRD WEATHER</div><div id="info"></div><div id="sp"></div>
     <div id="sensor"></div>
-    <button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="bset" class="hbtn">Settings<i id="bsetdot"></i></button><span id="blisten"><i></i><b>Checking…</b></span><button id="bnight" class="hbtn" style="margin:0 0 0 7px">Night</button>
+    <button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="bset" class="hbtn">Settings<i id="bsetdot"></i></button><button id="bnight" class="hbtn">Night</button><span id="blisten"><i></i><b>Checking…</b></span>
   </div>
   <div id="tiles"></div>
   <div id="main">
@@ -921,7 +921,7 @@ function openViewer(info) {
     if (j.status !== 'success' || !viewerOn || $('vsci').textContent !== info.sci) { return; }
     var tot = 0, q;
     for (q = 0; q < 24; q++) { tot += j.clock[q]; }
-    if (tot > 0) { $('vclock').innerHTML = '<div class="vsec">When it is heard</div><div class="vcn">by hour of day · last 90 days · shaded = 21:00–04:30</div>' + clockSvg(j.clock); }
+    if (tot > 0) { $('vclock').innerHTML = '<div class="vsec">When it is heard</div><div class="vcn">by hour of day · last 90 days · shaded = 21:00–04:30</div>' + clockSvg(j.clock); wireClock($('vclock')); }
   });
   getJson(API + '?action=ebird&sci_name=' + encodeURIComponent(info.sci), function (j) {
     if (j.status === 'success' && viewerOn) { $('vebird').setAttribute('href', j.url); $('vebird').style.display = 'inline-block'; }
@@ -1137,18 +1137,29 @@ function sector(r0, r1, d0, d1) {
   var big = (d1 - d0) > 180 ? 1 : 0;
   return 'M' + polar(r1, d0) + ' A' + r1 + ' ' + r1 + ' 0 ' + big + ' 1 ' + polar(r1, d1) + ' L' + polar(r0, d1) + ' A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + polar(r0, d0) + ' Z';
 }
+// 12:00 at the top, 00:00 at the bottom (hour h sits at h * 15 + 180 degrees, clockwise from the top).
 function clockSvg(v) {
-  var mx = maxOf(v), tot = 0, h, s = '<svg viewBox="0 0 320 320"><path d="' + sector(52, 128, 315, 427.5) + '" fill="rgba(255,255,255,.07)"/>' +
+  var mx = maxOf(v), tot = 0, h, hit = '', s = '<svg viewBox="0 0 320 320"><path d="' + sector(52, 128, 495, 607.5) + '" fill="rgba(255,255,255,.07)"/>' +
     '<circle cx="160" cy="160" r="52" fill="none" stroke="var(--line)"/><circle cx="160" cy="160" r="128" fill="none" stroke="var(--line)"/>';
   for (h = 0; h < 24; h++) {
     tot += v[h];
-    if (v[h] > 0) { s += '<path d="' + sector(52, 52 + 76 * v[h] / mx, h * 15 + 0.8, h * 15 + 14.2) + '" fill="var(--acc)"/>'; }
+    if (v[h] > 0) { s += '<path d="' + sector(52, 52 + 76 * v[h] / mx, h * 15 + 180.8, h * 15 + 194.2) + '" fill="var(--acc)"/>'; }
+    hit += '<path class="hit" data-h="' + h + '" data-c="' + v[h] + '" d="' + sector(52, 128, h * 15 + 180, h * 15 + 195) + '" fill="rgba(0,0,0,0)"><title>' + pad(h) + ':00 · ' + v[h] + ' detections</title></path>';
     if (h % 3 === 0) {
-      var p = polar(142, h * 15).split(' ');
+      var p = polar(142, h * 15 + 180).split(' ');
       s += '<text x="' + p[0] + '" y="' + p[1] + '" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="var(--mut)">' + pad(h) + '</text>';
     }
   }
-  return s + '<text x="160" y="154" text-anchor="middle" font-size="22" font-weight="600" fill="var(--txt)">' + fmt(tot) + '</text><text x="160" y="173" text-anchor="middle" font-size="10" fill="var(--mut)">in 90 days</text></svg>';
+  return s + '<text class="ckn" data-t="' + fmt(tot) + '" x="160" y="154" text-anchor="middle" font-size="22" font-weight="600" fill="var(--txt)">' + fmt(tot) + '</text><text class="ckl" x="160" y="173" text-anchor="middle" font-size="10" fill="var(--mut)">in 90 days · tap an hour</text>' + hit + '</svg>';
+}
+// Tap (or hover) an hour wedge: the centre shows that hour's detection count.
+function wireClock(box) {
+  var p = box.querySelectorAll('path.hit'), i, show = function () {
+    var svg = this.parentNode, h = +this.getAttribute('data-h');
+    svg.querySelector('.ckn').textContent = fmt(this.getAttribute('data-c'));
+    svg.querySelector('.ckl').textContent = 'at ' + pad(h) + ':00–' + pad(h) + ':59';
+  };
+  for (i = 0; i < p.length; i++) { p[i].onclick = show; p[i].onmouseover = show; }
 }
 function renderNight() {
   var j = nightData, e = $('blisten'), i, h = '';
@@ -1179,6 +1190,7 @@ function renderNight() {
   if (nightSel && j.clock[nightSel]) {
     $('nightcname').innerHTML = '<b>' + esc(nightSel) + '</b> · by hour of day · shaded = 21:00–04:30';
     $('nightclock').innerHTML = clockSvg(j.clock[nightSel]);
+    wireClock($('nightclock'));
   } else { $('nightcname').textContent = ''; $('nightclock').innerHTML = ''; }
 }
 function pickNight() { nightSel = this.getAttribute('data-n'); renderNight(); }
