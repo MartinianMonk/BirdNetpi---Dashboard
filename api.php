@@ -376,6 +376,43 @@ try {
         exit;
     }
 
+    // Tonight so far: detections since the latest sunset (or last night's, in daytime) plus 24-hour clocks per species over 90 days.
+    if ($action === 'tonight') {
+        echo json_encode(cached($cacheDir, 'tonight', 20, function () use ($db) {
+            $now = time();
+            $s0 = date_sun_info($now, LAT, LON);
+            $s1 = date_sun_info($now - 86400, LAT, LON);
+            if (empty($s0['sunrise']) || empty($s0['sunset']) || empty($s1['sunset'])) { return ['status' => 'none']; }
+            if ($now >= $s0['sunset']) { $a = $s0['sunset']; $b = $now; $live = true; }
+            elseif ($now < $s0['sunrise']) { $a = $s1['sunset']; $b = $now; $live = true; }
+            else { $a = $s1['sunset']; $b = $s0['sunrise']; $live = false; }   // daytime: show last night
+            $A = date('Y-m-d H:i:s', $a); $B = date('Y-m-d H:i:s', $b);
+            $sp = [];
+            $total = 0;
+            foreach (rows($db, "SELECT Com_Name n, Sci_Name s, COUNT(*) c, MAX(Date || ' ' || Time) l, MAX(Confidence) m FROM detections WHERE (Date || ' ' || Time) >= ? AND (Date || ' ' || Time) <= ? GROUP BY Com_Name ORDER BY c DESC", [$A, $B]) as $r) {
+                $sp[] = ['name' => $r['n'], 'sci' => $r['s'], 'c' => (int)$r['c'], 'last' => substr($r['l'], 11, 5), 'conf' => (float)$r['m']];
+                $total += (int)$r['c'];
+            }
+            // Night callers of the last 90 days (21:00-04:30) come first as clock choices, then tonight's species.
+            $since = date('Y-m-d', $now - 90 * 86400);
+            $names = [];
+            foreach (rows($db, "SELECT Com_Name n FROM detections WHERE Date >= ? AND (Time >= '21:00:00' OR Time < '04:30:00') GROUP BY Com_Name ORDER BY COUNT(*) DESC LIMIT 8", [$since]) as $r) { $names[] = $r['n']; }
+            $night = $names;
+            foreach ($sp as $r) { if (!in_array($r['name'], $names, true) && count($names) < 30) { $names[] = $r['name']; } }
+            $clock = [];
+            if ($names) {
+                $ph = implode(',', array_fill(0, count($names), '?'));
+                foreach (rows($db, "SELECT Com_Name n, CAST(substr(Time,1,2) AS INTEGER) h, COUNT(*) c FROM detections WHERE Date >= ? AND Com_Name IN ($ph) GROUP BY n, h", array_merge([$since], $names)) as $r) {
+                    if (!isset($clock[$r['n']])) { $clock[$r['n']] = array_fill(0, 24, 0); }
+                    $clock[$r['n']][(int)$r['h']] = (int)$r['c'];
+                }
+            }
+            return ['status' => 'success', 'live' => $live, 'since' => date('H:i', $a), 'until' => date('H:i', $b), 'total' => $total, 'species' => $sp, 'night' => $night, 'chips' => $names, 'clock' => $clock,
+                    'rise' => date('H:i', $s0['sunrise']), 'set' => date('H:i', $s0['sunset'])];
+        }));
+        exit;
+    }
+
     if ($action === 'weather') {
         $now = time();
         $today = date('Y-m-d', $now);

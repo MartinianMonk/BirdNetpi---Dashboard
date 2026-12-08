@@ -81,6 +81,18 @@ Bubbles with a chime appear for new species, returning birds (30+ days away), a 
 | Hero fact / rotator bird / chart swipe | 15 s / 12 s / 20 s |
 | Server caches | counts, top, monthly 5 min; dawn, regulars 10 min; firsts 60 s; photos forever; facts 30 days |
 
+## Sensor log (optional)
+
+The dashboard logs a sensor reading every 5 minutes into `sensor.db` only while a page is open. To log around the clock, add a cron job (`crontab -e`):
+
+```
+*/5 * * * * /usr/bin/php /home/pi/bird-dashboard/log-sensor.php >/dev/null 2>&1
+```
+
+## Internet forecast and privacy
+
+Opening the weather window asks Open-Meteo (no account or key) for a forecast. Your latitude and longitude, rounded to about 1 km, are sent to them; nothing else, and only when the window opens. Results are cached for 30 minutes. Nothing is sent otherwise, and the Open-Meteo section says "Forecast unavailable" if the request fails.
+
 ## Config
 
 `config.php` is git-ignored so your location and LAN addresses stay private. See `config.example.php`.

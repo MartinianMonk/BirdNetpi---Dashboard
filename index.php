@@ -110,7 +110,27 @@ body.dim #app{opacity:.45}
 .hmx u{flex:1;text-decoration:none;position:relative}
 .hmx u b{position:absolute;left:0;top:2px;font-size:9px;font-weight:400;color:var(--mut);white-space:nowrap}
 #bpi i{display:inline-block;width:12px;height:12px;border-radius:6px;background:#8a8a8a;margin-left:8px}
-#sensor,#info{cursor:pointer}
+#sensor,#info,#blisten{cursor:pointer}
+#nightstat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;z-index:60}
+#nightstat.on{display:block}
+#nightcard{position:absolute;left:50%;top:50%;width:780px;margin-left:-390px;max-height:92%;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px;overflow:hidden}
+#nighthead{font-family:Georgia,serif;font-size:22px;padding-right:40px}
+#nightsub{font-size:12.5px;color:var(--mut);margin:3px 0 10px}
+#nightclose{position:absolute;right:12px;top:10px;width:34px;height:34px;border-radius:17px;border:0;background:var(--line);color:var(--txt);font-size:18px;cursor:pointer;-webkit-appearance:none}
+#nightcols{display:flex}
+#nightL{width:300px;flex:none;margin-right:16px}
+#nightR{flex:1;min-width:0;text-align:center}
+#nightlist{height:340px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.nr{display:flex;align-items:center;font-size:12.5px;height:28px;border-bottom:1px solid var(--line);cursor:pointer}
+.nr span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nr b{width:34px;text-align:right;font-weight:600}
+.nr em{width:92px;text-align:right;font-style:normal;color:var(--mut);font-size:11px}
+.nr.sel{color:var(--acc)}
+#nightclock svg{width:250px;height:250px}
+#nightcname{font-size:13px;margin:0 0 4px}
+#nightchips{max-height:62px;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left}
+#nightchips u{display:inline-block;text-decoration:none;font-size:10.5px;border:1px solid var(--line);border-radius:11px;padding:3px 8px;margin:0 4px 4px 0;color:var(--mut);cursor:pointer}
+#nightchips u.sel{background:var(--acc);color:#10170f;border-color:var(--acc)}
 #wxstat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;z-index:60}
 #wxstat.on{display:block}
 #wxcard{position:absolute;left:50%;top:50%;width:720px;margin-left:-360px;max-height:92%;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 12px;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -295,6 +315,9 @@ body.dim #app{opacity:.45}
   <div class="srow"><span>Dim screen<small>Darker colours for the evening</small></span><button id="bdim" class="sw"></button></div>
   <div class="srow"><span>Keep awake<small id="bawst">Off</small></span><button id="bawake" class="sw"></button></div>
   <div class="srow tap" id="bpi"><span>Raspberry Pi status<small>Temperature, memory, Wi-Fi, restart</small></span><i></i></div>
+</div></div>
+<div id="nightstat"><div id="nightcard"><button id="nightclose">&#10005;</button><div id="nighthead">Tonight so far</div><div id="nightsub"></div>
+  <div id="nightcols"><div id="nightL"><div id="nightlist"></div></div><div id="nightR"><div id="nightcname"></div><div id="nightclock"></div><div id="nightchips"></div></div></div>
 </div></div>
 <div id="wxstat"><div id="wxcard"><button id="wxclose">&#10005;</button><div id="wxhead">Weather &amp; moon</div><div id="wxbody"></div></div></div>
 <div id="pistat"><div id="picard"><button id="piclose">&#10005;</button><div id="pihead">Raspberry Pi status</div><div id="pisum">Loading…</div><div id="pibody"></div><div id="pirst"></div></div></div>
@@ -1095,6 +1118,70 @@ $('wxclose').onclick = closeWx;
 $('wxstat').onclick = function (e) { if (e.target === this) { closeWx(); } };
 setInterval(function () { if (wxOn) { loadWx(); } }, 30000);
 
+/* ---------- Tonight so far + night-hour clock ---------- */
+var nightOn = false, nightData = null, nightSel = '', nightBusy = false;
+function polar(r, deg) { var a = (deg - 90) * Math.PI / 180; return (160 + r * Math.cos(a)).toFixed(1) + ' ' + (160 + r * Math.sin(a)).toFixed(1); }
+function sector(r0, r1, d0, d1) {
+  var big = (d1 - d0) > 180 ? 1 : 0;
+  return 'M' + polar(r1, d0) + ' A' + r1 + ' ' + r1 + ' 0 ' + big + ' 1 ' + polar(r1, d1) + ' L' + polar(r0, d1) + ' A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + polar(r0, d0) + ' Z';
+}
+function clockSvg(v) {
+  var mx = maxOf(v), tot = 0, h, s = '<svg viewBox="0 0 320 320"><path d="' + sector(52, 128, 315, 427.5) + '" fill="rgba(255,255,255,.07)"/>' +
+    '<circle cx="160" cy="160" r="52" fill="none" stroke="var(--line)"/><circle cx="160" cy="160" r="128" fill="none" stroke="var(--line)"/>';
+  for (h = 0; h < 24; h++) {
+    tot += v[h];
+    if (v[h] > 0) { s += '<path d="' + sector(52, 52 + 76 * v[h] / mx, h * 15 + 0.8, h * 15 + 14.2) + '" fill="var(--acc)"/>'; }
+    if (h % 3 === 0) {
+      var p = polar(142, h * 15).split(' ');
+      s += '<text x="' + p[0] + '" y="' + p[1] + '" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="var(--mut)">' + pad(h) + '</text>';
+    }
+  }
+  return s + '<text x="160" y="154" text-anchor="middle" font-size="22" font-weight="600" fill="var(--txt)">' + fmt(tot) + '</text><text x="160" y="173" text-anchor="middle" font-size="10" fill="var(--mut)">in 90 days</text></svg>';
+}
+function renderNight() {
+  var j = nightData, e = $('blisten'), i, h = '';
+  var st = e.getElementsByTagName('b')[0].textContent;
+  if (!j || j.status !== 'success') { $('nightsub').textContent = j ? 'No sunrise or sunset for this place today.' : 'Loading…'; return; }
+  $('nighthead').textContent = j.live ? 'Tonight so far' : 'Last night';
+  $('nightsub').innerHTML = '<span style="color:' + (e.className === 'ok' ? '#4fa36a' : e.className === 'warn' ? '#e5b062' : e.className === 'bad' ? '#d0524a' : 'var(--mut)') + '">&#9679; ' + esc(st) + '</span> · ' +
+    'since sunset ' + j.since + (j.live ? '' : ' until sunrise ' + j.until) + ' · <b>' + j.total + '</b> detections · <b>' + j.species.length + '</b> species';
+  if (!nightSel || !j.clock[nightSel]) {
+    nightSel = '';
+    for (i = 0; i < j.chips.length; i++) { if (/lapwing/i.test(j.chips[i])) { nightSel = j.chips[i]; break; } }
+    if (!nightSel && j.chips.length) { nightSel = j.chips[0]; }
+  }
+  for (i = 0; i < j.species.length; i++) {
+    var r = j.species[i];
+    h += '<div class="nr' + (r.name === nightSel ? ' sel' : '') + '" data-n="' + esc(r.name) + '"><span>' + esc(r.name) + '</span><b>' + r.c + '</b><em>' + r.last + ' · ' + Math.round(r.conf * 100) + '%</em></div>';
+  }
+  var lst = $('nightlist'), keep = lst.scrollTop;
+  lst.innerHTML = h || '<div class="fact">Nothing heard yet tonight.</div>';
+  lst.scrollTop = keep;
+  var rows = lst.querySelectorAll('.nr');
+  for (i = 0; i < rows.length; i++) { rows[i].onclick = pickNight; }
+  var c = '';
+  for (i = 0; i < j.chips.length; i++) { c += '<u data-n="' + esc(j.chips[i]) + '"' + (j.chips[i] === nightSel ? ' class="sel"' : '') + '>' + esc(j.chips[i]) + '</u>'; }
+  $('nightchips').innerHTML = c;
+  var ch = $('nightchips').querySelectorAll('u');
+  for (i = 0; i < ch.length; i++) { ch[i].onclick = pickNight; }
+  if (nightSel && j.clock[nightSel]) {
+    $('nightcname').innerHTML = '<b>' + esc(nightSel) + '</b> · by hour of day · shaded = 21:00–04:30';
+    $('nightclock').innerHTML = clockSvg(j.clock[nightSel]);
+  } else { $('nightcname').textContent = ''; $('nightclock').innerHTML = ''; }
+}
+function pickNight() { nightSel = this.getAttribute('data-n'); renderNight(); }
+function loadNight() {
+  if (nightBusy) { return; }
+  nightBusy = true;
+  getJson(API + '?action=tonight', function (j) { nightBusy = false; nightData = j; if (nightOn) { renderNight(); } }, function () { nightBusy = false; });
+}
+function openNight() { nightOn = true; $('nightstat').className = 'on'; renderNight(); loadNight(); }
+function closeNight() { nightOn = false; $('nightstat').className = ''; }
+$('blisten').onclick = openNight;
+$('nightclose').onclick = closeNight;
+$('nightstat').onclick = function (e) { if (e.target === this) { closeNight(); } };
+setInterval(function () { if (nightOn) { loadNight(); } }, 20000);
+
 /* ---------- Raspberry Pi status window ---------- */
 var PI_COL = ['#4fa36a', '#e5b062', '#d0524a'], piOn = false, piLast = 0, piBusy = false;
 function lv(v, okLim, warnLim) { return v < okLim ? 0 : (v < warnLim ? 1 : 2); }
@@ -1353,7 +1440,7 @@ window.bwTest = function (kind) {
 /* ---------- touch scrolling + auto-scroll ---------- */
 var scr = { rfacts: { touch: 0, hold: 0, end: false } };
 $('rfacts').addEventListener('touchstart', function () { scr.rfacts.touch = new Date().getTime(); }, false);
-var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1, wxcard: 1 };
+var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1, wxcard: 1, nightlist: 1, nightchips: 1 };
 document.addEventListener('touchmove', function (e) {
   var n = e.target;
   while (n && n !== document.body) { if (SCROLLABLE[n.id]) { return; } n = n.parentNode; }
