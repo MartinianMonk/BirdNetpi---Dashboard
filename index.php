@@ -110,6 +110,20 @@ body.dim #app{opacity:.45}
 .hmx u{flex:1;text-decoration:none;position:relative}
 .hmx u b{position:absolute;left:0;top:2px;font-size:9px;font-weight:400;color:var(--mut);white-space:nowrap}
 #bpi i{display:inline-block;width:12px;height:12px;border-radius:6px;background:#8a8a8a;margin-left:8px}
+#sensor,#info{cursor:pointer}
+#wxstat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;z-index:60}
+#wxstat.on{display:block}
+#wxcard{position:absolute;left:50%;top:50%;width:720px;margin-left:-360px;max-height:92%;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 12px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#wxhead{font-family:Georgia,serif;font-size:22px;padding-right:40px;margin-bottom:8px}
+#wxclose{position:absolute;right:12px;top:10px;width:34px;height:34px;border-radius:17px;border:0;background:var(--line);color:var(--txt);font-size:18px;cursor:pointer;-webkit-appearance:none}
+.wxs{margin-bottom:12px}
+.wxs .cw{margin-top:4px}
+.wxs .pim .v small{font-size:12px;font-weight:400;color:var(--mut)}
+.wxf{border:1px dashed var(--line);border-radius:12px;padding:10px 10px 4px;margin-top:6px}
+.wxf .note{font-size:11px;color:var(--mut);margin:-2px 0 8px}
+.wxd{display:flex;margin:0 -4px}
+.wxd>div{flex:1;margin:0 4px 8px;background:var(--bg);border-radius:10px;padding:8px 9px;font-size:12px}
+.wxd b{display:block;font-size:13px;margin-bottom:2px}
 #bset{position:relative}
 #bsetdot{display:none;position:absolute;right:-2px;top:-2px;width:9px;height:9px;border-radius:5px;background:#e5b062}
 #setstat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;z-index:60}
@@ -282,6 +296,7 @@ body.dim #app{opacity:.45}
   <div class="srow"><span>Keep awake<small id="bawst">Off</small></span><button id="bawake" class="sw"></button></div>
   <div class="srow tap" id="bpi"><span>Raspberry Pi status<small>Temperature, memory, Wi-Fi, restart</small></span><i></i></div>
 </div></div>
+<div id="wxstat"><div id="wxcard"><button id="wxclose">&#10005;</button><div id="wxhead">Weather &amp; moon</div><div id="wxbody"></div></div></div>
 <div id="pistat"><div id="picard"><button id="piclose">&#10005;</button><div id="pihead">Raspberry Pi status</div><div id="pisum">Loading…</div><div id="pibody"></div><div id="pirst"></div></div></div>
 <div id="bubbles"></div>
 <video id="keep" src="keep.php?v=2" muted loop playsinline webkit-playsinline></video>
@@ -838,6 +853,7 @@ function loadSensor() {
   getJson(API + '?action=sensor', function (j) {
     if (j.status !== 'success') { sensorBad(); return; }
     sensorFails = 0;
+    SENS = j;
     var a = aqi(j.pm25);
     $('sensor').innerHTML = '<span><b>' + Math.round(j.temp) + '°C</b></span><span><b>' + Math.round(j.hum) + '%</b> RH</span>' +
       '<span style="color:' + a[2] + '">&#9679; PM2.5 <b style="color:' + a[2] + '">' + Math.round(j.pm25) + '</b> ' + a[1] + '</span>' +
@@ -994,6 +1010,90 @@ $('bawake').onclick = function () {
   if (pr && pr.catch) { pr.catch(function (e) { awakeFail(e && e.name ? e.name : 'blocked'); }); }
   awakeVerify();
 };
+
+/* ---------- weather + moon window ---------- */
+var wxOn = false, wxData = null, fcData = null, fcAsked = false, SENS = null;
+function wxm(k, v, s, c) {
+  return '<div class="pim"><div><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</div><div class="s">' + s + '</div></div></div>';
+}
+function wmo(c) { return c === 0 ? 'Clear' : c <= 2 ? 'Partly cloudy' : c === 3 ? 'Overcast' : c <= 48 ? 'Fog' : c <= 57 ? 'Drizzle' : c <= 67 ? 'Rain' : c <= 77 ? 'Snow' : c <= 82 ? 'Showers' : 'Thunderstorm'; }
+function dewPt(t, h) { var g = Math.log(h / 100) + 17.62 * t / (243.12 + t); return 243.12 * g / (17.62 - g); }
+function feels(t, h) { return t + 0.33 * (h / 100 * 6.105 * Math.exp(17.27 * t / (237.7 + t))) - 4; }
+function lenTxt(m) { return Math.floor(m / 60) + ' h ' + pad(m % 60) + ' m'; }
+function renderWx() {
+  var w = wxData, s = SENS, c = w && w.cur ? w.cur : null, h = '', i;
+  var t = s ? s.temp : (c ? c.temp : null), hu = s ? s.hum : (c ? c.hum : null), pm = s ? s.pm25 : (c ? c.pm25 : null);
+  h += '<div class="wxs"><div class="pit">Your sensor</div>';
+  if (t === null || hu === null) { h += '<div class="fact">Sensor not reporting.</div></div>'; }
+  else {
+    var a = aqi(pm), tr = w && w.trend !== null ? (w.trend > 0.3 ? '&uarr; ' : w.trend < -0.3 ? '&darr; ' : '&rarr; ') + (w.trend > 0 ? '+' : '') + w.trend + '° in 1 h' : '';
+    h += '<div class="pig">' + wxm('Temperature', Math.round(t * 10) / 10 + '<small> °C</small>', tr || (w && w.min !== null ? 'today ' + Math.round(w.min) + '–' + Math.round(w.max) + '°' : '')) +
+      wxm('Humidity', Math.round(hu) + '<small> %</small>', 'dew point ' + Math.round(dewPt(t, hu)) + '°') +
+      wxm('PM2.5', Math.round(pm), a[1], a[2]) +
+      wxm('Feels like', Math.round(feels(t, hu)) + '<small> °C</small>', w && w.min !== null ? 'today ' + Math.round(w.min) + '–' + Math.round(w.max) + '°' : '');
+    if (s) { h += wxm('PM10', Math.round(s.pm10), 'coarse dust') + wxm('Noise', Math.round(s.noise) + '<small> dB</small>', s.noise < 45 ? 'quiet' : s.noise < 60 ? 'moderate' : 'loud'); }
+    if (w && w.hasP && c && c.pressure !== null) { h += wxm('Pressure', Math.round(c.pressure) + '<small> hPa</small>', 'from your BME280'); }
+    h += '</div>';
+    if (w) {
+      var rt = range(w.hourly.temp), rh = range(w.hourly.hum), cnt = 0;
+      for (i = 0; i < 24; i++) { if (w.hourly.temp[i] !== null) { cnt++; } }
+      if (cnt >= 2 && rt) {
+        var lines = [{ v: w.hourly.temp, min: rt[0], max: rt[1], color: '#e5b062' }];
+        if (rh) { lines.push({ v: w.hourly.hum, min: rh[0], max: rh[1], color: '#7fc0d6' }); }
+        h += '<div class="s" style="font-size:10.5px;color:var(--mut);margin-top:4px">today by hour · temperature (amber) · humidity (blue)</div>' +
+          chart({ n: 24, yl: [Math.round(rt[1]) + '°', Math.round((rt[0] + rt[1]) / 2) + '°', Math.round(rt[0]) + '°'], xl: function (k) { return pad(k) + 'h'; }, every: 3, lines: lines });
+      }
+    }
+    var b = D && D.extra ? D.extra.tempBands : null, best = null;
+    if (b && b.length && D.extra.tempHours >= 24) { for (i = 0; i < b.length; i++) { if (!best || b[i].avg > best.avg) { best = b[i]; } } }
+    if (best) { h += '<div class="s" style="font-size:11.5px;margin-top:6px">Most bird activity so far: <b>' + best.lo + '–' + (best.lo + 4) + '°C</b> (' + best.avg + ' detections per hour)</div>'; }
+    h += '</div>';
+  }
+  var m = w ? w.moon : (D ? D.moon : null), sn = w ? w.sun : null;
+  if (m) {
+    h += '<div class="wxs"><div class="pit">Sun &amp; moon</div><div class="pig">' +
+      wxm('Moon', '<span style="font-size:24px;line-height:1">' + MOON[m.idx] + '</span>', esc(m.name) + ' · ' + m.lit + '% lit') +
+      wxm('Moon age', m.age + '<small> days</small>', 'new moon cycle 29.5 d') +
+      (m.nextNewTxt ? wxm('Next new moon', m.nextNewTxt, 'darkest skies') + wxm('Next full moon', m.nextFullTxt, 'brightest night') : '') + '</div>';
+    if (sn) {
+      h += '<div class="pig">' + wxm('Sunrise', sn.rise || '--', 'first light ' + (sn.dawn || '--')) + wxm('Sunset', sn.set || '--', 'dusk ' + (sn.dusk || '--')) +
+        wxm('Day length', sn.len === null ? '--' : lenTxt(sn.len), sn.delta === null ? '' : (sn.delta >= 0 ? '+' : '') + sn.delta + ' min vs yesterday') + wxm('Solar noon', sn.noon || '--', 'sun highest') + '</div>';
+    }
+    h += '</div>';
+  }
+  h += '<div class="wxf"><div class="pit">Internet forecast · Open-Meteo</div><div class="note">Not your sensor. Fetched from the internet for your area (about 1 km) when this window opens.</div><div id="wxfc">' +
+    (fcData ? fcHtml(fcData) : (fcAsked ? 'Loading forecast…' : '')) + '</div></div>';
+  $('wxbody').innerHTML = h;
+}
+function fcHtml(f) {
+  if (!f || f.status !== 'success') { return '<div class="fact">Forecast unavailable.</div>'; }
+  var c = f.current, d = f.daily, h, i;
+  h = '<div class="pig">' + wxm('Now', Math.round(c.temperature_2m) + '<small> °C</small>', 'feels ' + Math.round(c.apparent_temperature) + '°') +
+    wxm('Wind', Math.round(c.wind_speed_10m) + '<small> km/h</small>', 'cloud ' + Math.round(c.cloud_cover) + '%') +
+    wxm('Humidity', Math.round(c.relative_humidity_2m) + '<small> %</small>', 'rain now ' + c.precipitation + ' mm') +
+    wxm('Pressure', Math.round(c.pressure_msl) + '<small> hPa</small>', 'sea level') + '</div><div class="wxd">';
+  for (i = 0; i < d.time.length; i++) {
+    var dt = new Date(+d.time[i].slice(0, 4), +d.time[i].slice(5, 7) - 1, +d.time[i].slice(8));
+    h += '<div><b>' + (i === 0 ? 'Today' : DAYS[dt.getDay()]) + '</b>' + wmo(d.weather_code[i]) + '<br>' + Math.round(d.temperature_2m_min[i]) + '–' + Math.round(d.temperature_2m_max[i]) + '°C<br>rain ' + (d.precipitation_probability_max[i] === null ? '--' : d.precipitation_probability_max[i] + '%') + ' · UV ' + Math.round(d.uv_index_max[i]) + '</div>';
+  }
+  return h + '</div>';
+}
+function loadWx() {
+  getJson(API + '?action=wx', function (j) { if (j.status === 'success') { wxData = j; } if (wxOn) { renderWx(); } });
+}
+function openWx() {
+  wxOn = true; fcAsked = true; fcData = null;
+  $('wxstat').className = 'on';
+  renderWx();
+  loadWx();
+  getJson(API + '?action=forecast', function (j) { fcData = j; if (wxOn && $('wxfc')) { $('wxfc').innerHTML = fcHtml(j); } }, function () { if (wxOn && $('wxfc')) { $('wxfc').innerHTML = fcHtml(null); } });
+}
+function closeWx() { wxOn = false; $('wxstat').className = ''; }
+$('sensor').onclick = openWx;
+$('info').onclick = openWx;
+$('wxclose').onclick = closeWx;
+$('wxstat').onclick = function (e) { if (e.target === this) { closeWx(); } };
+setInterval(function () { if (wxOn) { loadWx(); } }, 30000);
 
 /* ---------- Raspberry Pi status window ---------- */
 var PI_COL = ['#4fa36a', '#e5b062', '#d0524a'], piOn = false, piLast = 0, piBusy = false;
@@ -1253,7 +1353,7 @@ window.bwTest = function (kind) {
 /* ---------- touch scrolling + auto-scroll ---------- */
 var scr = { rfacts: { touch: 0, hold: 0, end: false } };
 $('rfacts').addEventListener('touchstart', function () { scr.rfacts.touch = new Date().getTime(); }, false);
-var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1 };
+var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1, wxcard: 1 };
 document.addEventListener('touchmove', function (e) {
   var n = e.target;
   while (n && n !== document.body) { if (SCROLLABLE[n.id]) { return; } n = n.parentNode; }

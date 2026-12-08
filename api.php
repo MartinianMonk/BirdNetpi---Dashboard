@@ -307,6 +307,75 @@ try {
         exit;
     }
 
+    // Weather window, your own sensor: today's min/max/now, hourly averages, sun and moon. Reads sensor.db only.
+    if ($action === 'wx') {
+        echo json_encode(cached($cacheDir, 'wx', 60, function () {
+            $now = time();
+            $mid = strtotime('today', $now);
+            $out = ['status' => 'success', 'now' => $now, 'hourly' => [], 'cur' => null, 'min' => null, 'max' => null, 'trend' => null, 'hasP' => false];
+            foreach (['temp', 'hum', 'pm25', 'pressure'] as $k) { $out['hourly'][$k] = array_fill(0, 24, null); }
+            if (is_file(__DIR__ . '/sensor.db')) {
+                $sdb = new SQLite3(__DIR__ . '/sensor.db', SQLITE3_OPEN_READONLY);
+                $sdb->busyTimeout(3000);
+                $hasP = false;
+                $cols = $sdb->query('PRAGMA table_info(readings)');
+                while ($c = $cols->fetchArray(SQLITE3_ASSOC)) { if ($c['name'] === 'pressure') { $hasP = true; } }
+                $out['hasP'] = $hasP;
+                $pc = $hasP ? 'pressure' : 'NULL';
+                $res = $sdb->query('SELECT ts, temp, hum, pm25, ' . $pc . ' p FROM readings WHERE ts >= ' . $mid . ' ORDER BY ts');
+                $acc = [];
+                $rowsT = [];
+                while ($r = $res->fetchArray(SQLITE3_ASSOC)) {
+                    $rowsT[] = $r;
+                    $h = (int)date('G', (int)$r['ts']);
+                    foreach (['temp' => 'temp', 'hum' => 'hum', 'pm25' => 'pm25', 'pressure' => 'p'] as $k => $col) {
+                        if ($r[$col] !== null) { $acc[$k][$h][] = (float)$r[$col]; }
+                    }
+                }
+                $sdb->close();
+                foreach ($acc as $k => $hs) { foreach ($hs as $h => $v) { $out['hourly'][$k][$h] = round(array_sum($v) / count($v), $k === 'pressure' ? 1 : ($k === 'temp' ? 1 : 0)); } }
+                if ($rowsT) {
+                    $last = $rowsT[count($rowsT) - 1];
+                    $out['cur'] = ['ts' => (int)$last['ts'], 'temp' => (float)$last['temp'], 'hum' => (float)$last['hum'], 'pm25' => (float)$last['pm25'], 'pressure' => $last['p'] === null ? null : (float)$last['p']];
+                    $t = array_map(function ($r) { return (float)$r['temp']; }, $rowsT);
+                    $out['min'] = min($t); $out['max'] = max($t);
+                    foreach ($rowsT as $r) { if ((int)$r['ts'] >= (int)$last['ts'] - 3600 - 150) { $out['trend'] = round((float)$last['temp'] - (float)$r['temp'], 1); break; } }
+                }
+            }
+            $fmt = function ($t) { return $t ? date('H:i', $t) : null; };
+            $s = date_sun_info($now, LAT, LON);
+            $y = date_sun_info($now - 86400, LAT, LON);
+            $len = (!empty($s['sunrise']) && !empty($s['sunset'])) ? (int)round(($s['sunset'] - $s['sunrise']) / 60) : null;
+            $ylen = (!empty($y['sunrise']) && !empty($y['sunset'])) ? (int)round(($y['sunset'] - $y['sunrise']) / 60) : null;
+            $out['sun'] = ['rise' => $fmt($s['sunrise'] ?? 0), 'set' => $fmt($s['sunset'] ?? 0), 'dawn' => $fmt($s['civil_twilight_begin'] ?? 0), 'dusk' => $fmt($s['civil_twilight_end'] ?? 0),
+                           'noon' => $fmt($s['transit'] ?? 0), 'len' => $len, 'delta' => ($len !== null && $ylen !== null) ? $len - $ylen : null];
+            $m = moon_info($now);
+            $m['nextNewTxt'] = date('D j M', $m['nextNew']);
+            $m['nextFullTxt'] = date('D j M', $m['nextFull']);
+            $out['moon'] = $m;
+            return $out;
+        }));
+        exit;
+    }
+
+    // Internet forecast (Open-Meteo, no key). Only called when the weather window opens. Coordinates rounded to ~1 km. Cached 30 min.
+    if ($action === 'forecast') {
+        $f = $cacheDir . '/forecast.json';
+        if (is_file($f) && time() - filemtime($f) < 1800) { echo file_get_contents($f); exit; }
+        $miss = $cacheDir . '/forecast.miss';
+        if (is_file($miss) && time() - filemtime($miss) < 300) { echo json_encode(['status' => 'none']); exit; }
+        $url = 'https://api.open-meteo.com/v1/forecast?latitude=' . round(LAT, 2) . '&longitude=' . round(LON, 2) .
+            '&current=temperature_2m,apparent_temperature,relative_humidity_2m,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,precipitation' .
+            '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,weather_code&forecast_days=3&timezone=auto';
+        $raw = shell_exec('curl -sf -m 8 ' . escapeshellarg($url));
+        $j = $raw ? json_decode($raw, true) : null;
+        if (!is_array($j) || !isset($j['current'], $j['daily'])) { @touch($miss); echo json_encode(['status' => 'none']); exit; }
+        $out = json_encode(['status' => 'success', 'current' => $j['current'], 'daily' => $j['daily']]);
+        @file_put_contents($f, $out);
+        echo $out;
+        exit;
+    }
+
     if ($action === 'weather') {
         $now = time();
         $today = date('Y-m-d', $now);
