@@ -109,13 +109,29 @@ body.dim #app{opacity:.45}
 .hmx span{width:30px;flex:none}
 .hmx u{flex:1;text-decoration:none;position:relative}
 .hmx u b{position:absolute;left:0;top:2px;font-size:9px;font-weight:400;color:var(--mut);white-space:nowrap}
-#bpi i{display:inline-block;width:8px;height:8px;border-radius:4px;background:#8a8a8a;margin-left:5px}
+#bpi i{display:inline-block;width:12px;height:12px;border-radius:6px;background:#8a8a8a;margin-left:8px}
+#bset{position:relative}
+#bsetdot{display:none;position:absolute;right:-2px;top:-2px;width:9px;height:9px;border-radius:5px;background:#e5b062}
+#setstat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;z-index:60}
+#setstat.on{display:block}
+#setcard{position:absolute;left:50%;top:50%;width:520px;margin-left:-260px;max-height:90%;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 8px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#sethead{font-family:Georgia,serif;font-size:22px;margin-bottom:8px}
+.srow{display:flex;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+.srow>span{flex:1}
+.srow small{display:block;font-size:11px;color:var(--mut);margin-top:2px}
+.srow.tap{cursor:pointer}
+.sw{width:54px;height:30px;border-radius:15px;background:var(--line);border:0;position:relative;flex:none;cursor:pointer;-webkit-appearance:none;padding:0}
+.sw:after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#fff}
+.sw.on{background:var(--acc)}
+.sw.on:after{left:27px}
+.sw.bad{background:#c0564b}
+.sw.off{opacity:.45}
 #pistat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;z-index:60}
 #pistat.on{display:block}
 #picard{position:absolute;left:50%;top:50%;width:700px;margin-left:-350px;max-height:88%;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #pihead{font-family:Georgia,serif;font-size:22px;padding-right:40px}
 #pisum{font-size:12.5px;margin:4px 0 12px;color:var(--mut)}
-#piclose{position:absolute;right:12px;top:10px;width:34px;height:34px;border-radius:17px;border:0;background:var(--line);color:var(--txt);font-size:18px;cursor:pointer;-webkit-appearance:none}
+#piclose,#setclose{position:absolute;right:12px;top:10px;width:34px;height:34px;border-radius:17px;border:0;background:var(--line);color:var(--txt);font-size:18px;cursor:pointer;-webkit-appearance:none}
 .pig{display:flex;flex-wrap:wrap;margin:0 -4px}
 .pim{width:25%;box-sizing:border-box;padding:0 4px;margin-bottom:8px}
 .pim>div{background:var(--bg);border-radius:10px;padding:8px 9px;height:84px}
@@ -204,7 +220,7 @@ body.dim #app{opacity:.45}
   <div id="top">
     <div id="brand">BIRD WEATHER</div><div id="info"></div><div id="sp"></div>
     <div id="sensor"></div>
-    <button id="bpi" class="hbtn" title="Raspberry Pi status">Pi<i></i></button><button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="balert" class="hbtn">Alerts</button><button id="bsound" class="hbtn">Sound</button><button id="bdim" class="hbtn">Dim</button><button id="bawake" class="hbtn">Awake: off</button><span id="blisten"><i></i><b>Checking…</b></span>
+    <button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="bset" class="hbtn">Settings<i id="bsetdot"></i></button><span id="blisten"><i></i><b>Checking…</b></span>
   </div>
   <div id="tiles"></div>
   <div id="main">
@@ -253,6 +269,15 @@ body.dim #app{opacity:.45}
     </div>
   </div>
 </div>
+<div id="setstat"><div id="setcard"><button id="setclose">&#10005;</button><div id="sethead">Settings</div>
+  <div class="srow"><span>Alerts<small>Bubble for new, returning, rare and first-of-season birds</small></span><button id="balert" class="sw"></button></div>
+  <div class="srow"><span>Alert sound<small>Chime with each bubble</small></span><button id="bsound" class="sw"></button></div>
+  <div class="srow"><span>Detection beep<small>Short beep when new detections arrive</small></span><button id="bbeep" class="sw"></button></div>
+  <div class="srow"><span>Moon alert<small>Bubble on new moon and full moon days</small></span><button id="bmoon" class="sw"></button></div>
+  <div class="srow"><span>Dim screen<small>Darker colours for the evening</small></span><button id="bdim" class="sw"></button></div>
+  <div class="srow"><span>Keep awake<small id="bawst">Off</small></span><button id="bawake" class="sw"></button></div>
+  <div class="srow tap" id="bpi"><span>Raspberry Pi status<small>Temperature, memory, Wi-Fi, restart</small></span><i></i></div>
+</div></div>
 <div id="pistat"><div id="picard"><button id="piclose">&#10005;</button><div id="pihead">Raspberry Pi status</div><div id="pisum">Loading…</div><div id="pibody"></div><div id="pirst"></div></div></div>
 <div id="bubbles"></div>
 <video id="keep" src="keep.php?v=2" muted loop playsinline webkit-playsinline></video>
@@ -815,6 +840,8 @@ function loadAll() {
     renderRotator();
     showChart(chartIdx);
     handleEvents(D.events);
+    countBeep();
+    moonAlert();
   }, function () { netFail++; paintListen(); });
 }
 
@@ -910,7 +937,7 @@ $('viewer').onclick = function (e) { if (e.target === this) { closeViewer(); } }
 /* ---------- dim + keep awake ---------- */
 function setDim(on) {
   document.body.className = on ? 'dim' : '';
-  $('bdim').className = 'hbtn' + (on ? ' on' : '');
+  $('bdim').className = 'sw' + (on ? ' on' : '');
   try { localStorage.setItem('bw_dim', on ? '1' : '0'); } catch (e) { /* private mode */ }
 }
 var dimOn = false;
@@ -921,12 +948,12 @@ $('bdim').onclick = function () { dimOn = !dimOn; setDim(dimOn); };
 var keep = $('keep'), awake = false, wantAwake = false;
 keep.muted = true;
 function awakeUI(st) {
-  $('bawake').className = 'hbtn' + (st === 'on' ? ' on' : st === 'bad' ? ' bad' : '');
-  $('bawake').textContent = st === 'on' ? 'Awake: ON' : st === 'bad' ? 'Awake: failed' : 'Awake: off';
+  $('bawake').className = 'sw' + (st === 'on' ? ' on' : st === 'bad' ? ' bad' : '');
+  $('bawst').textContent = st === 'on' ? 'ON · screen stays awake' : st === 'bad' ? 'Failed' : 'Off · tap once after each launch';
 }
 function awakeFail(why) {
   awake = false; wantAwake = false; awakeUI('bad');
-  if (why) { $('bawake').textContent = 'Awake: failed (' + why + ')'; }
+  if (why) { $('bawst').textContent = 'Failed (' + why + ')'; }
   setTimeout(function () { if (!wantAwake) { awakeUI('off'); } }, 6000);
 }
 // "playing" can fire without time moving; confirm the video clock really advances.
@@ -945,7 +972,7 @@ document.addEventListener('visibilitychange', function () { if (wantAwake && !do
 $('bawake').onclick = function () {
   if (wantAwake) { wantAwake = false; awake = false; keep.pause(); awakeUI('off'); return; }
   wantAwake = true;
-  $('bawake').textContent = 'Awake: starting…';
+  $('bawst').textContent = 'Starting…';
   var pr;
   try { keep.muted = true; pr = keep.play(); } catch (e) { awakeFail('play error'); return; }
   if (pr && pr.catch) { pr.catch(function (e) { awakeFail(e && e.name ? e.name : 'blocked'); }); }
@@ -1001,6 +1028,8 @@ function renderPi(j) {
   $('pisum').innerHTML = worst === 0 ? '<span style="color:' + PI_COL[0] + '">All good.</span> Updated every 5 s while this window is open.' :
     '<span style="color:' + PI_COL[worst] + '">Keep an eye on: ' + esc(notes.join(', ')) + '.</span>';
   $('bpi').getElementsByTagName('i')[0].style.background = PI_COL[worst];
+  $('bsetdot').style.display = worst ? 'block' : 'none';
+  $('bsetdot').style.background = PI_COL[worst];
 }
 var piData = null, piFails = 0, netFail = 0, piFull = 0, restarting = false;
 function loadPi(full) {
@@ -1056,7 +1085,7 @@ function restartUI(step) {
     $('pirbtn').onclick = function () { restartUI(1); };
   }
 }
-$('bpi').onclick = function () { piOn = true; $('pistat').className = 'on'; restartUI(0); loadPi(true); };
+$('bpi').onclick = function () { closeSet(); piOn = true; $('pistat').className = 'on'; restartUI(0); loadPi(true); };
 function closePi() { piOn = false; $('pistat').className = ''; }
 $('piclose').onclick = closePi;
 $('pistat').onclick = function (e) { if (e.target === this) { closePi(); } };
@@ -1136,10 +1165,60 @@ function handleEvents(list) {
   evFirst = false;
 }
 function alertUI() {
-  $('balert').className = 'hbtn' + (alertsOn ? ' on' : '');
-  $('bsound').className = 'hbtn' + (soundOn ? ' on' : '') + (alertsOn ? '' : ' off');
+  $('balert').className = 'sw' + (alertsOn ? ' on' : '');
+  $('bsound').className = 'sw' + (soundOn ? ' on' : '') + (alertsOn ? '' : ' off');
+  $('bbeep').className = 'sw' + (beepOn ? ' on' : '');
+  $('bmoon').className = 'sw' + (moonOn ? ' on' : '') + (alertsOn ? '' : ' off');
 }
 $('brefresh').onclick = function () { location.reload(); };
+$('bset').onclick = function () { $('setstat').className = 'on'; };
+function closeSet() { $('setstat').className = ''; }
+$('setclose').onclick = closeSet;
+$('setstat').onclick = function (e) { if (e.target === this) { closeSet(); } };
+// Detection beep: n short beeps (max 3) when the day's detection count has grown since the last poll.
+var beepOn = lsGet('bw_beep', false), moonOn = lsGet('bw_moon', true), lastCount = null;
+function beep(n) {
+  if (!beepOn || !actx || actx.state !== 'running') { return; }
+  for (var i = 0; i < n; i++) {
+    var o = actx.createOscillator(), g = actx.createGain(), s = actx.currentTime + 0.02 + i * 0.15;
+    o.type = 'sine';
+    o.frequency.value = 1100;
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(0.2, s + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + 0.1);
+    o.connect(g);
+    g.connect(actx.destination);
+    o.start(s);
+    o.stop(s + 0.12);
+  }
+}
+function countBeep() {
+  var n = D.today.detections;
+  if (lastCount !== null && n > lastCount) { beep(Math.min(n - lastCount, 3)); }
+  lastCount = n;
+}
+// Moon alert: one bubble per new-moon or full-moon day, remembered in localStorage.
+function moonAlert() {
+  if (!moonOn || !alertsOn || (D.moon.idx !== 0 && D.moon.idx !== 4)) { return; }
+  var d = new Date(), key = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ':' + D.moon.idx, seen = '';
+  try { seen = localStorage.getItem('bw_moonseen') || ''; } catch (e) { /* private mode */ }
+  if (seen === key) { return; }
+  try { localStorage.setItem('bw_moonseen', key); } catch (e) { /* private mode */ }
+  var full = D.moon.idx === 4, box = $('bubbles'), el = document.createElement('div');
+  el.className = 'bub new';
+  el.innerHTML = '<div class="bk">Moon</div><div class="bn">' + MOON[D.moon.idx] + (full ? ' Full moon today' : ' New moon today') + '</div>' +
+    '<div class="bm">' + (full ? 'Bright night ahead' : 'Darkest skies of the month') + '</div><u>&times;</u>';
+  var kill = function () { if (el.parentNode) { el.parentNode.removeChild(el); } };
+  el.onclick = kill;
+  box.appendChild(el);
+  setTimeout(kill, 12000);
+  chime('new');
+}
+$('bbeep').onclick = function () {
+  beepOn = !beepOn; lsSet('bw_beep', beepOn); alertUI();
+  if (beepOn) { unlockAudio(); setTimeout(function () { beep(1); }, 150); }
+};
+$('bmoon').onclick = function () { moonOn = !moonOn; lsSet('bw_moon', moonOn); alertUI(); };
 $('balert').onclick = function () {
   alertsOn = !alertsOn; lsSet('bw_alerts', alertsOn); alertUI();
   if (!alertsOn) { $('bubbles').innerHTML = ''; }
@@ -1158,7 +1237,7 @@ window.bwTest = function (kind) {
 /* ---------- touch scrolling + auto-scroll ---------- */
 var scr = { rfacts: { touch: 0, hold: 0, end: false } };
 $('rfacts').addEventListener('touchstart', function () { scr.rfacts.touch = new Date().getTime(); }, false);
-var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1 };
+var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1 };
 document.addEventListener('touchmove', function (e) {
   var n = e.target;
   while (n && n !== document.body) { if (SCROLLABLE[n.id]) { return; } n = n.parentNode; }
