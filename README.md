@@ -11,7 +11,8 @@ A fixed, no-scroll dashboard for [BirdNET-Pi](https://github.com/mcguirepr89/Bir
 - Settings window: big switches for Alerts, Alert sound, Detection beep (short beeps when new detections arrive), Moon alert (bubble on new and full moon days), Dim and Keep awake, plus a row that opens the Pi status window. A dot on the Settings button shows when the Pi is not healthy
 - Pi status window: temperature, memory, swap, CPU load, disk, Wi-Fi signal, power (under-voltage), uptime, biggest memory users and BirdNET service health; refreshes every 5 s while open
 - Weather and moon window (tap the sensor readings or the moon text): your own sensor first (temperature and trend, humidity, PM2.5, PM10, noise, feels-like, dew point, hourly chart, pressure once a BME280 is added), then sun and moon times, then a clearly labelled internet forecast from Open-Meteo
-- Tonight panel (tap the Listening pill): birds heard since sunset with counts, last time and best confidence, plus a 24-hour ring clock per species over 90 days (night 21:00–04:30 shaded)
+- Bird viewer (tap any photo or bird name) also shows a 24-hour ring clock for that bird over the last 90 days (night 21:00–04:30 shaded)
+- Tonight panel (tap the Night pill next to Listening): birds heard since sunset with counts, last time and best confidence, plus a 24-hour ring clock per species over 90 days (night 21:00–04:30 shaded)
 - Restart Pi button inside the Pi window (asks to confirm, then reboots the Pi; no login, so anyone on your LAN who opens the page can use it). Needs passwordless `sudo` for the dashboard user
 - Swipe the rotator left or right for the next or previous bird; tap a bird's name or photo to open its details
 - Tap any photo for a full viewer with details and sound

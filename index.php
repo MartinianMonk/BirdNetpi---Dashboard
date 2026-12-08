@@ -110,7 +110,11 @@ body.dim #app{opacity:.45}
 .hmx u{flex:1;text-decoration:none;position:relative}
 .hmx u b{position:absolute;left:0;top:2px;font-size:9px;font-weight:400;color:var(--mut);white-space:nowrap}
 #bpi i{display:inline-block;width:12px;height:12px;border-radius:6px;background:#8a8a8a;margin-left:8px}
-#sensor,#info,#blisten{cursor:pointer}
+#sensor,#info{cursor:pointer}
+#vclock{text-align:center}
+#vclock .vsec{text-align:left}
+.vcn{font-size:10.5px;color:var(--mut);text-align:left;margin-bottom:2px}
+#vclock svg{width:210px;height:210px}
 #nightstat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;z-index:60}
 #nightstat.on{display:block}
 #nightcard{position:absolute;left:50%;top:50%;width:780px;margin-left:-390px;max-height:92%;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px;overflow:hidden}
@@ -258,7 +262,7 @@ body.dim #app{opacity:.45}
   <div id="top">
     <div id="brand">BIRD WEATHER</div><div id="info"></div><div id="sp"></div>
     <div id="sensor"></div>
-    <button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="bset" class="hbtn">Settings<i id="bsetdot"></i></button><span id="blisten"><i></i><b>Checking…</b></span>
+    <button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="bset" class="hbtn">Settings<i id="bsetdot"></i></button><span id="blisten"><i></i><b>Checking…</b></span><button id="bnight" class="hbtn" style="margin:0 0 0 7px">Night</button>
   </div>
   <div id="tiles"></div>
   <div id="main">
@@ -300,6 +304,7 @@ body.dim #app{opacity:.45}
       <div id="vname"></div><div id="vsci"></div><div id="vtags"></div>
       <a id="vebird" href="#" target="_blank" rel="noopener">Explore on eBird &rarr;</a>
       <div id="vstats" class="vstats"></div>
+      <div id="vclock"></div>
       <div class="vsec">Listen</div>
       <div id="vrow"><button id="vplay">&#9654;</button><img id="vspec" alt=""></div>
       <div class="vsec">About this bird</div>
@@ -911,6 +916,13 @@ function openViewer(info) {
   $('vtags').innerHTML = info.tags;
   $('vstats').innerHTML = info.stats || '';
   $('vebird').style.display = 'none';
+  $('vclock').innerHTML = '';
+  getJson(API + '?action=clock&sci_name=' + encodeURIComponent(info.sci), function (j) {
+    if (j.status !== 'success' || !viewerOn || $('vsci').textContent !== info.sci) { return; }
+    var tot = 0, q;
+    for (q = 0; q < 24; q++) { tot += j.clock[q]; }
+    if (tot > 0) { $('vclock').innerHTML = '<div class="vsec">When it is heard</div><div class="vcn">by hour of day · last 90 days · shaded = 21:00–04:30</div>' + clockSvg(j.clock); }
+  });
   getJson(API + '?action=ebird&sci_name=' + encodeURIComponent(info.sci), function (j) {
     if (j.status === 'success' && viewerOn) { $('vebird').setAttribute('href', j.url); $('vebird').style.display = 'inline-block'; }
   });
@@ -1177,7 +1189,7 @@ function loadNight() {
 }
 function openNight() { nightOn = true; $('nightstat').className = 'on'; renderNight(); loadNight(); }
 function closeNight() { nightOn = false; $('nightstat').className = ''; }
-$('blisten').onclick = openNight;
+$('bnight').onclick = openNight;
 $('nightclose').onclick = closeNight;
 $('nightstat').onclick = function (e) { if (e.target === this) { closeNight(); } };
 setInterval(function () { if (nightOn) { loadNight(); } }, 20000);

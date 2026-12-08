@@ -413,6 +413,17 @@ try {
         exit;
     }
 
+    // Hour-of-day detection counts (last 90 days) for one species, for the ring clock in the bird viewer. sci_name is only ever a bound parameter.
+    if ($action === 'clock') {
+        $c = array_fill(0, 24, 0);
+        $since = date('Y-m-d', time() - 90 * 86400);
+        foreach (rows($db, 'SELECT CAST(substr(Time,1,2) AS INTEGER) h, COUNT(*) c FROM detections WHERE Sci_Name = ? AND Date >= ? GROUP BY h', [(string)($_GET['sci_name'] ?? ''), $since]) as $r) {
+            if ($r['h'] >= 0 && $r['h'] < 24) { $c[(int)$r['h']] = (int)$r['c']; }
+        }
+        echo json_encode(['status' => 'success', 'clock' => $c]);
+        exit;
+    }
+
     if ($action === 'weather') {
         $now = time();
         $today = date('Y-m-d', $now);
