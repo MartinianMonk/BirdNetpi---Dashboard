@@ -217,7 +217,7 @@ body.dim #app{opacity:.45}
 .hr s{position:absolute;right:8px;top:0;font-size:10.5px;text-decoration:none;color:var(--mut)}
 .hr:nth-child(even) s{right:0}
 .hr div{height:5px;background:var(--acc) linear-gradient(to right,rgba(16,23,15,.45),rgba(16,23,15,0));border-radius:3px;margin-top:2px}
-#viewer{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.8);display:none;z-index:50}
+#viewer{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.8);display:none;z-index:70}
 #viewer.on{display:block}
 #vcard{position:absolute;left:22px;right:22px;top:22px;bottom:22px;background:var(--card);border-radius:16px;display:flex;overflow:hidden}
 #vphoto{flex:1;min-width:0;cursor:default}
@@ -280,6 +280,13 @@ body.dim #app{opacity:.45}
 .dbt{font-size:13px;line-height:1.45;color:#cdd6c8}
 .dbr{display:flex;align-items:center;margin:0 0 10px}
 .dbr i{flex:1}
+.dbq{font-size:13px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:16px;padding:7px 12px;margin-right:8px;cursor:pointer;-webkit-appearance:none;font-family:inherit}
+.dbq.on{background:var(--acc);color:#10170f;border-color:var(--acc)}
+#dblife{max-height:330px;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line)}
+.lfr{cursor:pointer;padding-right:10px}
+.lfr b{width:60px}
+.dwr b.up{color:#6fcf8a}
+.dwr b.dn{color:#e08a3c}
 .dbb{font-size:13px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:16px;padding:8px 14px;margin-right:8px;cursor:pointer;-webkit-appearance:none;font-family:inherit}
 .dbb.on{background:var(--acc);color:#10170f;border-color:var(--acc)}
 .dbb.off{opacity:.3;cursor:default}
@@ -321,7 +328,7 @@ body.dim #app{opacity:.45}
   <div id="top">
     <div id="brand">BIRD WEATHER</div><div id="info"></div><div id="sp"></div>
     <div id="sensor"></div>
-    <button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="bset" class="hbtn">Settings<i id="bsetdot"></i></button><button id="bnight" class="hbtn">Night</button><span id="blisten"><i></i><b>Checking…</b></span>
+    <button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="ball" class="hbtn">All birds</button><button id="bset" class="hbtn">Settings<i id="bsetdot"></i></button><button id="bnight" class="hbtn">Night</button><span id="blisten"><i></i><b>Checking…</b></span>
   </div>
   <div id="tiles"></div>
   <div id="main">
@@ -889,10 +896,20 @@ var CHARTS = [
       var mx = maxOf(v);
       return { n: 'total species heard so far, by month', h: chart({ n: v.length, bars: v, yl: [mx, Math.round(mx / 2), 0],
         xl: function (k) { return MON[parseInt(d[k].m.slice(5, 7), 10) - 1] + ' ’' + d[k].m.slice(2, 4); }, every: 1 }) }; } },
-  { t: 'Top birds today', f: function () { return { n: 'today · bar length = detections', h: hbars(D.todaySpecies.slice(0, 10)) }; } }
+  { t: 'Top birds today', f: function () { return { n: 'today · bar length = detections', h: hbars(D.todaySpecies.slice(0, 10)) }; } },
+  { t: 'Activity by air quality', f: function () { return asyncSmall('aband', bandSmall); } },
+  { t: 'Season tracker', f: function () { return asyncSmall('seen', seenSmall); } },
+  { t: 'Night calls by moon phase', f: function () { return asyncSmall('moon', moonSmall); } },
+  { t: 'Day around sunrise', f: function () { return asyncSmall('rel', relSmall); } },
+  { t: 'Species mix by air quality', f: function () { return asyncSmall('aspecies', aspSmall); } },
+  { t: 'All birds heard', f: function () { return asyncSmall('life', lifeSmall); } },
+  { t: 'Air vs birds, day by day', f: function () { return asyncSmall('aday', adaySmall); } },
+  { t: 'Cleanest vs smokiest day', f: function () { return asyncSmall('acmp', acmpSmall); } },
+  { t: 'Activity by humidity', f: function () { return asyncSmall('hband', bandSmall); } }
 ];
 var ORDER = ['Activity by hour', 'Activity heatmap', 'Detections per day', 'Top birds today', 'Typical day vs today', 'Top 10 species',
-  'Species per day', 'Weekly rhythm', 'Species per month', 'Confidence spread', 'Dawn chorus', 'After dark', 'Night calendar', 'Species discovery', 'Temperature & air today', 'Activity by temperature'];
+  'Species per day', 'Weekly rhythm', 'Species per month', 'Confidence spread', 'Dawn chorus', 'After dark', 'Night calendar', 'Species discovery', 'All birds heard', 'Temperature & air today', 'Activity by temperature',
+  'Activity by air quality', 'Species mix by air quality', 'Air vs birds, day by day', 'Cleanest vs smokiest day', 'Activity by humidity', 'Night calls by moon phase', 'Day around sunrise', 'Season tracker'];
 CHARTS.sort(function (a, b) { return ORDER.indexOf(a.t) - ORDER.indexOf(b.t); });
 // rows: {w | lab, v[]}; opt (optional): lw label width px, xl(k) axis text ('' for none). Default = 24 hour columns, weekday rows.
 function heat(rows, opt) {
@@ -989,7 +1006,34 @@ var LEARN = {
     'Heavy rain and strong wind quiet many birds, so a sudden change in this chart often explains a quiet spell in the detections.'],
   'Activity by temperature': ['Average detections per hour in each 2 °C temperature band, from your sensor history.',
     'A tall bar is a temperature at which birds are most active. Treat it as a hint until it has several weeks of data.',
-    'Insects, the main food of many small birds, are more active in warmth, so insect-eating birds tend to follow the temperature.']
+    'Insects, the main food of many small birds, are more active in warmth, so insect-eating birds tend to follow the temperature.'],
+  'Activity by air quality': ['How busy the birds were in each air-quality band (the same bands as the PM2.5 label in the header), compared with a normal hour of the same time of day.',
+    '100 (dashed line) means as busy as usual for that hour. Above 100 is busier, below is quieter. Air is usually worst at night, so each hour is compared with its own clock hour. A band with under 3 hours of readings is shown dim.',
+    'Birds breathe very efficiently, which makes them sensitive to dirty air. Canaries were once taken into coal mines for exactly this reason.'],
+  'Season tracker': ['Birds that have gone quiet: every species ordered by how long since it was last heard, with the days it has been heard on in total.',
+    'Top of the list is the bird missing the longest. A bird that was heard on many days and then stopped has probably left for the season; a bird heard on only one or two days may just have passed through.',
+    'Many garden birds are resident all year, while others arrive for winter or summer, so a bird going quiet for a few weeks is often migration, not a fault.'],
+  'Night calls by moon phase': ['The average number of night detections (21:00–04:30) on nights in each moon phase: new, crescent, quarter, gibbous and full.',
+    'Each bar is the average per night, so a phase with fewer nights is not at a disadvantage. The number of nights behind each bar is under the chart. A bar with under 3 nights is dim and not reliable.',
+    'Some night birds are said to call more under a bright moon, and others to hide. It takes many weeks of nights, and weather, season and migration all change the counts as well.'],
+  'Day around sunrise': ['Detections in half-hour steps from 2 hours before sunrise to 12 hours after it, using each day\'s own sunrise time.',
+    'The left edge of the "rise" mark is sunrise. Lining days up on sunrise, not on the clock, keeps the dawn chorus sharp as the seasons change the sunrise time. The dashed line is the period before.',
+    'Most birds start singing in the dark, about an hour before sunrise, and the chorus is usually loudest in the first hour of light.'],
+  'Species mix by air quality': ['For each of the most-heard birds: how much more or less active it was in poor air (PM2.5 above 90) than in cleaner air, compared hour of day by hour of day.',
+    'A green + means the bird was busier than usual in poor air, an amber − means quieter. Index 100 is a normal hour for that bird. A bird needs 3 hours of readings in each kind of air and 10 detections to appear.',
+    'Some birds simply sing at the hours when smog is thickest, such as cold still mornings, so a link does not always mean the air bothers them.'],
+  'All birds heard': ['Every species BirdNET has identified, with how often it was heard and the first and last day it was heard.',
+    'Sort by most heard, newest or oldest first, or A–Z. Pick a range to see only the birds heard in it. Tap a bird to open its photo, facts and when it is heard.',
+    'The newest names near the top of Newest first are your latest additions. A bird heard once is worth listening to again: a single detection is the likeliest kind to be a mistake.'],
+  'Air vs birds, day by day': ['Each day’s average PM2.5 (bars, coloured by air band) next to the number of bird detections that day (yellow line).',
+    'Look for smoggy days, where the bars are red or purple, and see whether the yellow line dips on the same days. Days with few hours of readings are less reliable.',
+    'Winter smog often settles on calm, cold mornings, the same conditions in which many birds sing most.'],
+  'Cleanest vs smokiest day': ['The hour-by-hour detections on the cleanest day (green bars) and on the smokiest day (red line) of the range.',
+    'If the red line sits below the green bars, birds were quieter on the smoky day. Only days with at least 6 hours of readings are compared.',
+    'Two days are only a small sample: weather, season and a single noisy bird can all change a day. Come back when the log is longer.'],
+  'Activity by humidity': ['How busy the birds were in each 10% humidity band, compared with a normal hour of the same time of day.',
+    '100 (dashed line) means as busy as usual for that hour. Damp mornings are often quieter for flying insects, and so for the birds that hunt them.',
+    'Humidity and temperature move together through the day, so read this next to Activity by temperature.']
 };
 // same order as the tiles
 var LEARNT = [
@@ -1039,6 +1083,15 @@ var DM = {
   'Night calendar': { m: 'ncal', r: ['7', '30', '90'], def: '30', ov: false, unit: 'nights', note: 'top 5 night callers · brighter = more calls' },
   'Temperature & air today': { m: 'sens', r: ['today', '7', '30', 'all'], def: 'today', ov: false, unit: 'sensor readings', note: 'sensor log only goes back as far as it has been running' },
   'Activity by temperature': { m: 'tband', r: ['7', '30', 'all'], def: 'all', ov: false, unit: 'detections per hour', note: 'per 2 °C band' },
+  'Activity by air quality': { m: 'aband', r: ['7', '30', 'all'], def: 'all', ov: false, unit: 'activity index', note: '100 = a normal hour for the time of day' },
+  'Season tracker': { m: 'seen', r: ['all'], def: 'all', ov: false, unit: 'species', note: 'longest quiet first · tap a bird to open it' },
+  'Night calls by moon phase': { m: 'moon', r: ['30', '90', 'all'], def: 'all', ov: false, unit: 'calls per night', note: 'night = 21:00–04:30' },
+  'Day around sunrise': { m: 'rel', r: ['today', '7', '30', '90', 'all'], def: '30', unit: 'detections', note: 'half-hour steps, sunrise = the "rise" mark' },
+  'Species mix by air quality': { m: 'aspecies', r: ['7', '30', 'all'], def: 'all', ov: false, unit: 'activity index', note: 'poor air (PM2.5 above 90) against cleaner air' },
+  'All birds heard': { m: 'life', r: ['today', '7', '30', '90', 'all'], def: 'all', ov: false, unit: 'species', note: 'tap a bird to open it' },
+  'Air vs birds, day by day': { m: 'aday', r: ['7', '30', 'all'], def: 'all', ov: false, unit: 'detections', note: 'bars: PM2.5 · line: detections' },
+  'Cleanest vs smokiest day': { m: 'acmp', r: ['7', '30', 'all'], def: 'all', ov: false, unit: 'detections', note: 'green bars: cleanest day · red line: smokiest day' },
+  'Activity by humidity': { m: 'hband', r: ['7', '30', 'all'], def: 'all', ov: false, unit: 'activity index', note: '100 = a normal hour for the time of day' },
   'Dawn chorus': { m: 'dawn', r: ['7', '30', '90', 'all'], def: '30', ov: false, unit: 'first bird of each day', note: '' },
   'Species discovery': { m: 'disc', r: ['all'], def: 'all', ov: false, unit: 'species', note: 'total species heard so far, by month' }
 };
@@ -1199,9 +1252,183 @@ function tbandHtml(j) {
     xl: function (k) { return b[k].lo + '–' + (b[k].lo + 2) + '°'; } }) + '</div>';
   return h + RO + '<div class="dbc">Busiest band:<b>' + best.lo + '–' + (best.lo + 2) + '°C</b> (' + best.avg + ' detections per hour) · ' + j.hours + ' hours of sensor data · a band with few hours is less reliable</div>';
 }
+/* ---- birds against the air sensor ---- */
+var AIRC = ['#4fa36a', '#9bc25a', '#e0c14f', '#e08a3c', '#d0524a', '#a0345a'];
+var AIRS = ['Good', 'Satis.', 'Moderate', 'Poor', 'V. poor', 'Severe'];
+var smallCache = {};
+// Small-box versions load their data from the detail API (the server caches it for 60 s) and show the last answer while refreshing.
+function asyncSmall(m, build) {
+  var c = smallCache[m] ? build(smallCache[m]) : { n: 'loading…', h: '<div class="fact">Loading…</div>' };
+  return { n: c.n, h: c.h, after: function () {
+    var idx = chartIdx;
+    getJson(API + '?action=detail&m=' + m + '&r=all', function (r) {
+      if (!r || r.status !== 'success') { return; }
+      smallCache[m] = r;
+      if (chartIdx !== idx) { return; }
+      var b = build(r);
+      $('cnote').textContent = b.n;
+      $('cbody').innerHTML = b.h;
+    }, function () {});
+  } };
+}
+function lowNote(j) {
+  return j.ndays < 14 ? '<div class="dbc">Low data: ' + j.hours + ' hours over ' + j.ndays + ' day' + (j.ndays === 1 ? '' : 's') + ' of sensor log. Treat this as a hint, not a result.</div>' : '';
+}
+function bandChart(j) {
+  var b = j.bands, v = [], ref = [], i, mx = 100, air = j.m === 'aband';
+  for (i = 0; i < b.length; i++) { v.push(b[i].idx === null ? 0 : b[i].idx); ref.push(100); if (v[i] > mx) { mx = v[i]; } }
+  mx = Math.ceil(mx / 50) * 50;
+  return chart({ n: b.length, bars: v, max: mx, yl: [mx, Math.round(mx / 2), 0], every: 1,
+    xl: function (k) { return air ? AIRS[b[k].k] : b[k].name; },
+    col: function (k) { return b[k].n < 3 ? '#4a5a4d' : (air ? AIRC[b[k].k] : ''); },
+    lines: [{ v: ref, min: 0, max: mx, color: '#f0d27a', dash: 1 }] });
+}
+function bandSmall(j) {
+  if (j.hours < 6) { return { n: '', h: '<div class="fact">Collecting data: needs a few hours of sensor readings (' + j.hours + ' so far).</div>' }; }
+  return { n: 'activity vs a normal hour (100) · ' + j.hours + ' hours of data', h: bandChart(j) };
+}
+function bandHtml(j) {
+  var b = j.bands, i, t = '';
+  if (j.hours < 6) { return '<div class="dbld">Collecting data: needs a few hours of sensor readings (' + j.hours + ' in this range).</div>'; }
+  for (i = 0; i < b.length; i++) { if (b[i].n) { t += (t ? ' · ' : '') + b[i].name + ' ' + b[i].n + ' h'; } }
+  return '<div class="dbch">' + bandChart(j) + '</div>' + RO +
+    '<div class="dbc">Bars: how busy birds were compared with a normal hour of the same time of day (100 = normal, dashed line). Dim bar = under 3 hours of readings.</div>' +
+    '<div class="dbc">Hours of readings: ' + t + '</div>' + lowNote(j);
+}
+function adayChart(j) {
+  var d = j.days, p = [], c = [], i, mp = 50, mc = 10;
+  for (i = 0; i < d.length; i++) { p.push(d[i].p === null ? 0 : d[i].p); c.push(d[i].c); if (p[i] > mp) { mp = p[i]; } if (c[i] > mc) { mc = c[i]; } }
+  mp = Math.ceil(mp / 50) * 50;
+  mc = Math.ceil(mc / 50) * 50;
+  return chart({ n: d.length, bars: p, max: mp, yl: [mp, Math.round(mp / 2), 0], every: Math.max(1, Math.ceil(d.length / 8)),
+    xl: function (k) { return dmy(d[k].d, 0); },
+    col: function (k) { return d[k].p === null ? '#4a5a4d' : aqi(d[k].p)[2]; },
+    lines: [{ v: c, min: 0, max: mc, color: '#f0d27a' }] });
+}
+function adaySmall(j) {
+  if (j.ndays < 2) { return { n: '', h: '<div class="fact">Collecting data: needs at least two days of sensor readings (' + j.ndays + ' so far).</div>' }; }
+  return { n: 'bars: PM2.5 (colour = air band) · line: detections per day', h: adayChart(j) };
+}
+function adayHtml(j) {
+  if (j.ndays < 2) { return '<div class="dbld">Collecting data: needs at least two days of sensor readings (' + j.ndays + ' in this range).</div>'; }
+  return '<div class="dbch">' + adayChart(j) + '</div>' + RO +
+    '<div class="dbc">Bars: average PM2.5 each day, coloured by air band · yellow line: bird detections that day · days with under 6 hours of readings are less reliable</div>' + lowNote(j);
+}
+function acmpChart(j) {
+  var a = j.clean.v, b = j.smoky.v, mx = Math.max(maxOf(a), maxOf(b));
+  return chart({ n: 24, bars: a, max: mx, yl: [mx, Math.round(mx / 2), 0], every: 3, xl: function (k) { return pad(k) + 'h'; },
+    col: function () { return '#4fa36a'; }, lines: [{ v: b, min: 0, max: mx, color: '#d0524a' }] });
+}
+function acmpSmall(j) {
+  if (!j.clean) { return { n: '', h: '<div class="fact">Collecting data: needs two days with at least 6 hours of sensor readings each.</div>' }; }
+  return { n: 'green bars: ' + dmy(j.clean.d, 0) + ' (PM2.5 ' + j.clean.p + ') · red line: ' + dmy(j.smoky.d, 0) + ' (PM2.5 ' + j.smoky.p + ')', h: acmpChart(j) };
+}
+function acmpHtml(j) {
+  var a, b, i, ta = 0, tb = 0;
+  if (!j.clean) { return '<div class="dbld">Needs two days with at least 6 hours of sensor readings each (found ' + j.ndays + ' day' + (j.ndays === 1 ? '' : 's') + ' of readings in this range).</div>'; }
+  a = j.clean; b = j.smoky;
+  for (i = 0; i < 24; i++) { ta += a.v[i]; tb += b.v[i]; }
+  return '<div class="dbch">' + acmpChart(j) + '</div>' + RO +
+    '<div class="dbc"><b>Cleanest day</b> (green bars): ' + dmy(a.d, 0) + ' · PM2.5 ' + a.p + ' (' + aqi(a.p)[1] + ') · ' + fmt(ta) + ' detections</div>' +
+    '<div class="dbc"><b>Smokiest day</b> (red line): ' + dmy(b.d, 0) + ' · PM2.5 ' + b.p + ' (' + aqi(b.p)[1] + ') · ' + fmt(tb) + ' detections</div>' + lowNote(j);
+}
+var dbLife = 'most';   // sort order on the All birds heard list
+function aspHtml(j) {
+  var t = '', i, w;
+  if (!j.list.length) { return '<div class="dbld">Not enough readings yet: a bird needs 3 hours of readings in cleaner air and 3 in poor air (PM2.5 above 90), 10 detections, and a normal level of at least 20 in cleaner air. So far: ' + j.hc + ' cleaner hours, ' + j.hq + ' poor hours.</div>'; }
+  for (i = 0; i < j.list.length; i++) {
+    w = j.list[i];
+    t += '<div class="dwr"><b class="' + (w.ch >= 0 ? 'up' : 'dn') + '">' + (w.ch > 0 ? '+' : '') + w.ch + '%</b><span>' + esc(w.name) + '</span><em>cleaner air ' + w.ic + ' · poor air ' + w.ip + ' · at least ' + w.nh + ' h each</em></div>';
+  }
+  return t + '<div class="dbc">Activity in poor air (PM2.5 above 90) against cleaner air, hour of day by hour of day. Index 100 = a normal hour for that bird. Hours of readings: ' + j.hc + ' cleaner · ' + j.hq + ' poor</div>' + lowNote(j);
+}
+function aspSmall(j) {
+  var l = j.list, p = l.length <= 5 ? l : l.slice(0, 3).concat(l.slice(-2)), t = '', i, w;
+  if (!l.length) { return { n: '', h: '<div class="fact">Collecting data: a bird needs 3 hours of readings in cleaner and in poor air (so far ' + j.hc + ' and ' + j.hq + ' hours).</div>' }; }
+  for (i = 0; i < p.length; i++) {
+    w = p[i];
+    t += '<div class="dwr"><b class="' + (w.ch >= 0 ? 'up' : 'dn') + '">' + (w.ch > 0 ? '+' : '') + w.ch + '%</b><span>' + esc(w.name) + '</span><em>in poor air vs cleaner</em></div>';
+  }
+  return { n: 'activity in poor air (PM2.5 above 90) · ' + j.hours + ' hours of data', h: t };
+}
+function lifeHtml(j) {
+  var a = j.list.slice(), i, w, h, srt = [['most', 'Most heard'], ['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'A–Z']];
+  if (!a.length) { return '<div class="dbld">No birds in this range.</div>'; }
+  a.sort(function (x, y) {
+    if (dbLife === 'az') { return x.name < y.name ? -1 : (x.name > y.name ? 1 : 0); }
+    if (dbLife === 'new') { return x.f < y.f ? 1 : (x.f > y.f ? -1 : y.tot - x.tot); }
+    if (dbLife === 'old') { return x.f < y.f ? -1 : (x.f > y.f ? 1 : y.tot - x.tot); }
+    return y.c - x.c;
+  });
+  h = '<div class="dbr">';
+  for (i = 0; i < srt.length; i++) { h += '<button class="dbq' + (srt[i][0] === dbLife ? ' on' : '') + '" data-q="' + srt[i][0] + '">' + srt[i][1] + '</button>'; }
+  h += '<i></i></div><div class="dbc"><b>' + a.length + ' species</b> in this range · ' + j.all + ' heard ever · tap a bird to open it</div><div id="dblife">';
+  for (i = 0; i < a.length; i++) {
+    w = a[i];
+    h += '<div class="dwr lfr" data-s="' + esc(w.sci) + '" data-n="' + esc(w.name) + '"><b>' + fmt(w.c) + '</b><span>' + esc(w.name) + '</span><em>first ' + dmy(w.f, 1) + ' · last ' + dmy(w.l, 1) + '</em></div>';
+  }
+  return h + '</div>';
+}
+function lifeSmall(j) {
+  var a = j.list.slice(0, 400), t = '', i, w;
+  a.sort(function (x, y) { return x.f < y.f ? 1 : (x.f > y.f ? -1 : y.tot - x.tot); });
+  for (i = 0; i < Math.min(5, a.length); i++) {
+    w = a[i];
+    t += '<div class="dwr"><b>' + dmy(w.f, 0) + '</b><span>' + esc(w.name) + '</span><em>' + fmt(w.tot) + ' detections</em></div>';
+  }
+  return { n: j.all + ' species heard so far · newest additions · tap to open the full list', h: t };
+}
+function seenRows(l, n, kind) {
+  var t = '', i, w;
+  for (i = 0; i < l.length && i < n; i++) {
+    w = l[i];
+    t += '<div class="dwr' + (kind ? ' lfr' : '') + '"' + (kind ? ' data-s="' + esc(w.sci) + '" data-n="' + esc(w.name) + '"' : '') + '><b>' + (w.ago === 0 ? 'today' : w.ago + ' d') + '</b><span>' + esc(w.name) + '</span><em>heard on ' + w.dd + ' day' + (w.dd === 1 ? '' : 's') + ' · last ' + dmy(w.l, 1) + '</em></div>';
+  }
+  return t;
+}
+function seenList(j) { var l = j.list.filter(function (w) { return w.ago >= 1; }); l.sort(function (x, y) { return y.ago - x.ago || y.dd - x.dd; }); return l; }
+function seenSmall(j) { return { n: 'not heard for the longest · heard on at least 2 days', h: seenRows(seenList(j).filter(function (w) { return w.dd >= 2; }), 5, 0) }; }
+function seenHtml(j) {
+  var l = seenList(j);
+  if (!l.length) { return '<div class="dbld">Every bird was heard today.</div>'; }
+  return '<div class="dbc"><b>' + l.length + ' species</b> not heard today · longest quiet first · tap a bird to open it</div><div id="dblife">' + seenRows(l, 400, 1) + '</div>';
+}
+function moonChart(j) {
+  var b = j.bands, v = [], i, mx;
+  for (i = 0; i < b.length; i++) { v.push(b[i].avg === null ? 0 : b[i].avg); }
+  mx = Math.max(5, Math.ceil(maxOf(v)));
+  return chart({ n: b.length, bars: v, max: mx, yl: [mx, Math.round(mx / 2), 0], every: 1, xl: function (k) { return b[k].name; },
+    col: function (k) { return b[k].nights < 3 ? '#4a5a4d' : ''; } });
+}
+function moonSmall(j) {
+  if (j.nights < 5) { return { n: '', h: '<div class="fact">Collecting data: needs a few nights of detections (' + j.nights + ' so far).</div>' }; }
+  return { n: 'average night calls per night, by moon phase · ' + j.nights + ' nights', h: moonChart(j) };
+}
+function moonHtml(j) {
+  var b = j.bands, t = '', i;
+  if (j.nights < 3) { return '<div class="dbld">Collecting data: needs a few nights (' + j.nights + ' in this range).</div>'; }
+  for (i = 0; i < b.length; i++) { t += (t ? ' · ' : '') + b[i].name + ' ' + b[i].nights; }
+  return '<div class="dbch">' + moonChart(j) + '</div>' + RO +
+    '<div class="dbc">Bars: average night detections per night. Dim bar = under 3 nights.</div><div class="dbc">Nights counted: ' + t + '</div>' +
+    (j.nights < 30 ? '<div class="dbc">Low data: ' + j.nights + ' nights. A moon cycle is 29 days, so give it a few months.</div>' : '');
+}
+function relLab(k) { var o = k * 30 - 120; return o === 0 ? 'rise' : (o > 0 ? '+' : '−') + Math.abs(o / 60) + 'h'; }
+function relChart(j, ov) {
+  var mx = maxOf(j.v), o;
+  if (ov) { mx = Math.max(mx, maxOf(j.prev)); }
+  o = { n: 28, bars: j.v, max: mx, yl: [fmt(mx), fmt(Math.round(mx / 2)), 0], every: 2, xl: relLab, hl: 4 };
+  if (ov) { o.lines = [{ v: j.prev, min: 0, max: mx, color: '#e5b062', dash: 1 }]; }
+  return chart(o);
+}
+function relSmall(j) { return { n: 'detections by time from sunrise · ' + j.ndays + ' days', h: relChart(j, false) }; }
 function dbChartHtml(cfg, j) {
   var m = cfg.m, v = j.v || [], n = v.length, ov = dbCmp && cfg.ov !== false && j.prev, mx, o, w, k, t, rows = [], lab, mo;
   if (m === 'dawn') { return dawnHtml(j); }
+  if (m === 'aspecies') { return aspHtml(j); }
+  if (m === 'moon') { return moonHtml(j); }
+  if (m === 'seen') { return seenHtml(j); }
+  if (m === 'rel') { return j.total ? '<div class="dbch">' + relChart(j, ov) + '</div>' + RO + '<div class="dbc">The bar labelled rise is the half hour starting at sunrise. Each day is lined up on its own sunrise.</div>' : '<div class="dbld">No detections in this range.</div>'; }
+  if (m === 'life') { return lifeHtml(j); }
   if (m === 'rare' || m === 'reg') {
     if (!j.list.length) { return '<div class="dbld">No birds in this range.</div>'; }
     t = '';
@@ -1225,6 +1452,9 @@ function dbChartHtml(cfg, j) {
   }
   if (m === 'sens') { return sensHtml(j); }
   if (m === 'tband') { return tbandHtml(j); }
+  if (m === 'aband' || m === 'hband') { return bandHtml(j); }
+  if (m === 'aday') { return adayHtml(j); }
+  if (m === 'acmp') { return acmpHtml(j); }
   if (m === 'heat') {
     for (w = 0; w < 7; w++) { rows.push({ w: w, v: j.grid[w] }); }
     return heat(rows) + RO.replace('bar', 'square');
@@ -1268,7 +1498,15 @@ function dbVal(cfg, j, k) {
     a = k * 15 - 90;
     return '<b>' + (a >= 0 ? a + '–' + (a + 15) + ' min after sunrise' : Math.abs(a + 15) + '–' + Math.abs(a) + ' min before sunrise') + '</b> · ' + fmt(j.bins[k]) + ' detections';
   }
+  if (m === 'moon') { a = j.bands[k]; return '<b>' + a.name + '</b> · ' + (a.nights ? a.avg + ' calls per night on average · ' + a.nights + ' night' + (a.nights === 1 ? '' : 's') : 'no nights in this range'); }
+  if (m === 'rel') { a = k * 30 - 120; return '<b>' + (a >= 0 ? a + '–' + (a + 30) + ' min after sunrise' : Math.abs(a + 30) + '–' + Math.abs(a) + ' min before sunrise') + '</b> · ' + fmt(v) + ' detections' + (pv !== undefined && pv !== null ? ' · period before: ' + fmt(pv) : ''); }
   if (m === 'tband') { a = j.bands[k]; return '<b>' + a.lo + '–' + (a.lo + 2) + '°C</b> · ' + a.avg + ' detections per hour · ' + a.n + ' hour' + (a.n === 1 ? '' : 's') + ' of readings'; }
+  if (m === 'aband' || m === 'hband') {
+    a = j.bands[k];
+    return '<b>' + esc(a.name) + '</b> · ' + (a.n ? (a.idx === null ? 'no usual level yet for these hours' : 'activity index ' + a.idx + ' (100 = normal)') + ' · ' + a.avg + ' detections per hour · ' + a.n + ' hour' + (a.n === 1 ? '' : 's') + ' of readings' : 'no readings in this band yet');
+  }
+  if (m === 'aday') { a = j.days[k]; return '<b>' + dayName(a.d) + '</b> · ' + (a.p === null ? 'no air readings' : 'PM2.5 ' + a.p + ' (' + aqi(a.p)[1] + ') · ' + a.h + ' hours of readings') + ' · ' + fmt(a.c) + ' detections'; }
+  if (m === 'acmp') { return '<b>' + pad(k) + ':00</b> · cleanest day ' + j.clean.v[k] + ' · smokiest day ' + j.smoky.v[k] + ' detections'; }
   if (m === 'hour') { s = '<b>' + pad(k) + ':00–' + pad(k) + ':59</b> · ' + fmt(v) + ' ' + u; }
   else if (m === 'typical') { s = '<b>' + pad(k) + ':00</b> · average ' + v + ' per hour' + (k <= parseInt(D.now.slice(11, 13), 10) ? ' · today ' + D.hourly[k] : ''); }
   else if (m === 'weekday') { s = '<b>' + WDN[k] + '</b> · average ' + fmt(v) + ' per day'; }
@@ -1319,6 +1557,11 @@ function dbWire(cfg) {
       var ix = parseInt(this.getAttribute('data-i'), 10);
       if (dbData && dbData.days) { dbDayLoad(dbData.days[ix].d); } else if (dbData && dbData.pts) { dbSel = ix; renderDb(); }
     };
+  }
+  var lq = $('dbbody').querySelectorAll('.dbq'), lr = $('dbbody').querySelectorAll('.lfr');
+  for (i = 0; i < lq.length; i++) { lq[i].onclick = function () { dbLife = this.getAttribute('data-q'); renderDb(); }; }
+  for (i = 0; i < lr.length; i++) {
+    lr[i].onclick = function () { openViewer({ sci: this.getAttribute('data-s'), name: this.getAttribute('data-n'), tags: '', rec: null, stats: '' }); };
   }
   var pk = $('dbbody').querySelectorAll('.dbp');
   for (i = 0; i < pk.length; i++) {
@@ -1433,6 +1676,68 @@ function dbInsights(cfg, j) {
   } else if (m === 'reg' && j.list.length) {
     for (a = 0, i = 0; i < j.list.length; i++) { if (j.list[i].dd >= j.span) { a++; } }
     ins.push(a + ' bird' + (a === 1 ? ' was' : 's were') + ' heard on every one of the ' + j.span + ' days.');
+  } else if ((m === 'aband' || m === 'hband') && j.hours >= 6) {
+    a = null; b = 0; c = 0; z = 0; l = 0;
+    for (i = 0; i < j.bands.length; i++) {
+      if (j.bands[i].idx === null || j.bands[i].n < 3) { continue; }
+      if (!a || j.bands[i].idx > a.idx) { a = j.bands[i]; }
+      if (m === 'aband') { if (j.bands[i].k <= 2) { b += j.bands[i].idx * j.bands[i].n; c += j.bands[i].n; } else { z += j.bands[i].idx * j.bands[i].n; l += j.bands[i].n; } }
+    }
+    if (a) { ins.push('Birds were busiest (index ' + a.idx + ', where 100 is normal) when ' + (m === 'aband' ? 'the air was ' + a.name : 'humidity was ' + a.name) + '.'); }
+    if (m === 'aband' && c >= 5 && l >= 5) { b = b / c; z = z / l; ins.push('In Poor or worse air, birds were ' + Math.abs(Math.round((z - b) / b * 100)) + '% ' + (z >= b ? 'more' : 'less') + ' active than in cleaner air, hour for hour.'); }
+    else if (m === 'aband') { ins.push('Not enough hours in both clean and polluted air yet to compare them.'); }
+    ins.push('A link is not a cause: weather and season change both the air and the birds.');
+  } else if (m === 'aday' && j.ndays >= 2) {
+    for (i = 0; i < j.days.length; i++) {
+      if (j.days[i].p === null) { continue; }
+      if (!a || j.days[i].p > a.p) { a = j.days[i]; }
+      if (!b || j.days[i].p < b.p) { b = j.days[i]; }
+    }
+    if (a && b && a !== b) {
+      ins.push('Smokiest day: ' + dayName(a.d) + ' (PM2.5 ' + a.p + ', ' + aqi(a.p)[1] + ') with ' + fmt(a.c) + ' detections.');
+      ins.push('Cleanest day: ' + dayName(b.d) + ' (PM2.5 ' + b.p + ', ' + aqi(b.p)[1] + ') with ' + fmt(b.c) + ' detections.');
+    }
+  } else if (m === 'acmp' && j.clean) {
+    for (a = 0, b = 0, i = 0; i < 24; i++) { a += j.clean.v[i]; b += j.smoky.v[i]; }
+    if (a > 0) { ins.push('On the smokiest day birds made ' + fmt(b) + ' detections against ' + fmt(a) + ' on the cleanest day: ' + Math.abs(Math.round((b - a) / a * 100)) + '% ' + (b >= a ? 'more' : 'fewer') + '.'); }
+    ins.push('Two days are a small sample; weather alone can explain a difference.');
+  } else if (m === 'seen') {
+    l = seenList(j).filter(function (w) { return w.dd >= 5; });
+    if (l.length) { ins.push('Longest gone quiet (heard on 5+ days): ' + l[0].name + ', last heard ' + l[0].ago + ' days ago.'); }
+    for (i = 0; i < j.list.length; i++) { if (j.list[i].ago <= 7) { z++; } }
+    ins.push(z + ' of ' + j.list.length + ' species were heard in the last 7 days.');
+    ins.push('Quiet for weeks can mean the bird has left for the season, not that the recorder missed it.');
+  } else if (m === 'moon') {
+    c = [];
+    for (i = 0; i < j.bands.length; i++) { if (j.bands[i].nights >= 3) { c.push(j.bands[i]); } }
+    if (c.length < 2) { ins.push('Not enough nights in each phase yet to compare (a phase needs 3 nights).'); }
+    else {
+      c.sort(function (x, y) { return y.avg - x.avg; });
+      ins.push('Busiest on ' + c[0].name.toLowerCase() + ' nights: ' + c[0].avg + ' calls a night, against ' + c[c.length - 1].avg + ' on ' + c[c.length - 1].name.toLowerCase() + ' nights.');
+      if (j.bands[0].nights >= 3 && j.bands[4].nights >= 3 && j.bands[0].avg > 0) { ins.push('Full-moon nights averaged ' + j.bands[4].avg + ' calls and new-moon nights ' + j.bands[0].avg + '.'); }
+    }
+    ins.push('A difference between phases is a hint only: weather, season and migration change night calls too.');
+  } else if (m === 'rel' && s) {
+    for (a = 0, i = 4; i < 8; i++) { a += v[i]; }
+    for (b = 0, i = 0; i < 4; i++) { b += v[i]; }
+    ins.push('Busiest half hour: ' + (pk * 30 - 120 >= 0 ? (pk * 30 - 120) + '–' + (pk * 30 - 90) + ' min after sunrise' : Math.abs(pk * 30 - 90) + '–' + Math.abs(pk * 30 - 120) + ' min before sunrise') + ' (' + fmt(v[pk]) + ' detections, ' + pct(v[pk], s) + '%).');
+    ins.push(pct(a, s) + '% of detections fall in the first 2 hours after sunrise.');
+    if (b) { ins.push(pct(b, s) + '% are heard before sunrise.'); }
+    if (j.prevTotal) { ins.push('Total in this window: ' + fmt(s) + ' against ' + fmt(j.prevTotal) + ' in the period before.'); }
+  } else if (m === 'aspecies') {
+    if (!j.list.length) { ins.push('Not enough hours yet to compare any bird: it needs 3 hours of readings in cleaner air and 3 in poor air.'); }
+    else {
+      a = j.list[0]; b = j.list[j.list.length - 1];
+      ins.push(a.name + ' was the most active in poor air: ' + (a.ch > 0 ? '+' : '') + a.ch + '% against cleaner air, hour for hour.');
+      if (j.list.length > 1 && b.ch < 0) { ins.push(b.name + ' was the most affected: ' + b.ch + '% in poor air.'); }
+      ins.push('Poor air means PM2.5 above 90. A link is not a cause: many birds sing when the air is still, which is also when smog builds up.');
+    }
+  } else if (m === 'life' && j.list.length) {
+    a = j.list[0];
+    for (i = 0; i < j.list.length; i++) { if (j.list[i].f > a.f) { a = j.list[i]; } if (j.list[i].tot === 1) { z++; } }
+    ins.push(j.list.length + ' species heard in this range, out of ' + j.all + ' heard ever.');
+    ins.push('Newest bird on the list: ' + a.name + ', first heard ' + dayName(a.f) + '.');
+    if (z) { ins.push(z + ' species have been heard only once, ever.'); }
   }
   return ins;
 }
@@ -2054,6 +2359,7 @@ function alertUI() {
   $('bmoon').className = 'sw' + (moonOn ? ' on' : '') + (alertsOn ? '' : ' off');
 }
 $('brefresh').onclick = function () { location.reload(); };
+$('ball').onclick = function () { for (var i = 0; i < CHARTS.length; i++) { if (CHARTS[i].t === 'All birds heard') { openDb('chart', i); return; } } };
 $('bset').onclick = function () { $('setstat').className = 'on'; };
 function closeSet() { $('setstat').className = ''; }
 $('setclose').onclick = closeSet;
@@ -2120,7 +2426,7 @@ window.bwTest = function (kind) {
 /* ---------- touch scrolling + auto-scroll ---------- */
 var scr = { rfacts: { touch: 0, hold: 0, end: false } };
 $('rfacts').addEventListener('touchstart', function () { scr.rfacts.touch = new Date().getTime(); }, false);
-var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1, wxcard: 1, nightlist: 1, nightchips: 1, dbcard: 1, dbpick: 1 };
+var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1, wxcard: 1, nightlist: 1, nightchips: 1, dbcard: 1, dbpick: 1, dblife: 1 };
 document.addEventListener('touchmove', function (e) {
   var n = e.target;
   while (n && n !== document.body) { if (SCROLLABLE[n.id]) { return; } n = n.parentNode; }
