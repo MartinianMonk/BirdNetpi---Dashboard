@@ -93,9 +93,12 @@ body.dim #app{opacity:.45}
 .ri{display:flex;align-items:center;height:25px;padding:0 10px;font-size:12px;cursor:pointer}
 .ri i{width:7px;height:7px;border-radius:4px;background:var(--line);margin-right:7px;flex:none}
 .ri.new i{background:#6fcf8a}.ri.return i{background:#e5b062}.ri.season i{background:#7fc0d6}
-.ri .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
 .ri .m{font-size:10px;color:var(--mut);margin-left:6px;white-space:nowrap}
 .ri.sel{background:var(--line);color:var(--acc);font-weight:600}
+.ri.two{height:auto;min-height:25px;flex-wrap:wrap;padding-top:3px;padding-bottom:3px}
+.ri.two .n{flex:1 1 calc(100% - 14px);white-space:normal;overflow:visible}
+.ri.two .m{flex:0 0 100%;margin:0 0 0 14px}
 #chartbox{height:178px;flex:none;margin-top:8px;padding:8px 10px}
 #cdots{display:flex}
 #cdots{flex:none}
@@ -255,6 +258,62 @@ body.dim #app{opacity:.45}
 .bub .bm{font-size:11px;color:var(--mut);margin-top:1px}
 .bub u{position:absolute;right:8px;top:5px;text-decoration:none;color:var(--mut);font-size:15px;padding:2px 4px;cursor:pointer}
 .hax{display:flex;justify-content:space-between;font-size:9px;color:var(--mut);margin-top:6px;border-top:1px solid var(--line);padding-top:2px}
+.tile,#chartbox{cursor:pointer}
+#dbstat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;z-index:60}
+#dbstat.on{display:block}
+#dbcard{position:absolute;left:50%;top:50%;width:900px;margin-left:-450px;max-height:94%;-webkit-transform:translateY(-50%);transform:translateY(-50%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#dbhead{font-family:Georgia,serif;font-size:24px;padding-right:40px}
+#dbsub{font-size:12.5px;color:var(--mut);margin:3px 0 10px}
+#dbclose{position:absolute;right:12px;top:10px;width:34px;height:34px;border-radius:17px;border:0;background:var(--line);color:var(--txt);font-size:18px;cursor:pointer;-webkit-appearance:none}
+#dbcard .cw{height:250px}
+#dbcard .cw .yax,#dbcard .b u span,#dbcard .bi i em{font-size:11px}
+#dbcard .hmw{height:250px}
+#dbcard .hmr span,#dbcard .hmx u b{font-size:11px}
+#dbcard .hr{height:30px}
+#dbcard .hr span,#dbcard .hr s{font-size:12.5px}
+#dbcard .hr div{height:6px}
+#dbcard .hax{font-size:11px}
+.dbv{font-size:46px;font-weight:600;color:var(--acc);line-height:1.15;margin:4px 0 2px}
+.dbs{font-size:14px;color:var(--mut);margin-bottom:6px}
+.dbl{display:flex;margin:14px -8px 0}
+.dbl>div{flex:1;margin:0 8px}
+.dbt{font-size:13px;line-height:1.45;color:#cdd6c8}
+.dbr{display:flex;align-items:center;margin:0 0 10px}
+.dbr i{flex:1}
+.dbb{font-size:13px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:16px;padding:8px 14px;margin-right:8px;cursor:pointer;-webkit-appearance:none;font-family:inherit}
+.dbb.on{background:var(--acc);color:#10170f;border-color:var(--acc)}
+.dbb.off{opacity:.3;cursor:default}
+#dbcmp{margin-right:0}
+.dbc{font-size:12.5px;color:var(--mut);margin-top:8px}
+.dbc b{color:var(--txt);font-weight:600}
+.dbc b.up{color:#6fcf8a}
+.dbc b.dn{color:#e08a3c}
+.dbld{font-size:14px;color:var(--mut);padding:90px 0;text-align:center}
+.dbst{display:flex;margin:0 -4px 12px}
+.dbst div{flex:1;margin:0 4px;padding:10px 12px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px}
+.dbst b{display:block;font-size:22px;font-weight:600;color:var(--acc)}
+.dbst span{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+.dbh{font-size:13px;color:var(--mut);margin:16px 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.dbg{display:flex;margin:0 -8px}
+.dbg>div{flex:1;margin:0 8px;min-width:0}
+.dwr{display:flex;align-items:center;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}
+.dwr b{width:46px;color:var(--acc);font-weight:600}
+.dwr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dwr em{font-style:normal;color:var(--mut);font-size:12px;margin-left:8px}
+.dwr.pre b{color:#e5b062}
+.dbi{font-size:13.5px;line-height:1.5;color:#cdd6c8;margin:4px 0}
+#dbcard .dbs2 .cw{height:170px}
+#dbcard .b,#dbcard .hmr i{cursor:pointer}
+#dbro{color:#cdd6c8;min-height:18px}
+#dbpick{max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:0 0 10px}
+.dbp{display:flex;padding:10px 12px;font-size:14px;border-bottom:1px solid var(--line);cursor:pointer}
+.dbp span{margin-left:auto;color:var(--mut)}
+.dbp.on{color:var(--acc);font-weight:600}
+#dbbird{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dbi:before{content:"\2022\00a0";color:var(--acc)}
+#dbnav{position:absolute;top:10px;right:56px}
+#dbnav button{font-size:15px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:14px;width:34px;height:30px;margin-left:6px;cursor:pointer;-webkit-appearance:none}
+#dbpos{font-size:12px;color:var(--mut);margin-right:4px}
 </style>
 </head>
 <body>
@@ -326,6 +385,7 @@ body.dim #app{opacity:.45}
 </div></div>
 <div id="wxstat"><div id="wxcard"><button id="wxclose">&#10005;</button><div id="wxhead">Weather &amp; moon</div><div id="wxbody"></div></div></div>
 <div id="pistat"><div id="picard"><button id="piclose">&#10005;</button><div id="pihead">Raspberry Pi status</div><div id="pisum">Loading…</div><div id="pibody"></div><div id="pirst"></div></div></div>
+<div id="dbstat"><div id="dbcard"><button id="dbclose">&#10005;</button><div id="dbnav"><span id="dbpos"></span><button id="dbprev">&#8249;</button><button id="dbnext">&#8250;</button></div><div id="dbhead"></div><div id="dbsub"></div><div id="dbbody"></div></div></div>
 <div id="bubbles"></div>
 <video id="keep" src="keep.php?v=2" muted loop playsinline webkit-playsinline></video>
 <script>
@@ -543,9 +603,10 @@ function renderTiles() {
     ['7-day regulars', D.regulars.length, 'heard every day']
   ];
   var h = '';
+  lastTiles = tiles;
   for (var i = 0; i < tiles.length; i++) {
     var x = tiles[i];
-    h += '<div class="tile"><div class="tl">' + esc(x[0]) + '</div><div class="tv' + (x[3] ? ' t' : '') + '">' + esc(x[1]) +
+    h += '<div class="tile" data-i="' + i + '"><div class="tl">' + esc(x[0]) + '</div><div class="tv' + (x[3] ? ' t' : '') + '">' + esc(x[1]) +
       '</div><div class="ts">' + esc(x[2]) + '</div></div>';
   }
   $('tiles').innerHTML = h;
@@ -634,6 +695,15 @@ function paintRcount() {
   $('rcount').textContent = (paused ? 'paused · tap to resume · ' : '') + (i + 1) + ' / ' + items.length;
 }
 $('rcount').onclick = function () { pausedUntil = 0; paintRcount(); };
+// A name the details would cut off: put the details under the name. Runs after the selected row turns bold, the name has 4px right padding as a margin for font differences.
+function fitRows() {
+  var rw = $('rot').querySelectorAll('.ri'), nm, i;
+  for (i = 0; i < rw.length; i++) { rw[i].className = rw[i].className.replace(' two', ''); }
+  for (i = 0; i < rw.length; i++) {
+    nm = rw[i].querySelector('.n');
+    if (nm.clientWidth && nm.scrollWidth > nm.clientWidth) { rw[i].className += ' two'; }
+  }
+}
 function selectBird(sci, keepScroll) {
   selSci = sci;
   var rows = $('rot').querySelectorAll('.ri'), sel = null, i;
@@ -642,6 +712,7 @@ function selectBird(sci, keepScroll) {
     rows[i].className = rows[i].className.replace(' sel', '') + (on ? ' sel' : '');
     if (on) { sel = rows[i]; }
   }
+  fitRows();
   if (sel && !keepScroll) { sel.parentNode.scrollTop = Math.max(0, sel.offsetTop - 80); }
   paintRotator();
   var k = findItem(sci);
@@ -692,13 +763,13 @@ function chart(o) {
   }
   return h + '</div></div>';
 }
-function hbars(rows) {
+function hbars(rows, unit) {
   var mx = 1, i, h = '<div class="hb">';
   for (i = 0; i < rows.length; i++) { if (rows[i].c > mx) { mx = rows[i].c; } }
   for (i = 0; i < rows.length; i++) {
     h += '<div class="hr"><span>' + (i + 1) + '. ' + esc(rows[i].name) + '</span><s>' + fmt(rows[i].c) + '</s><div style="width:' + (rows[i].c / mx * 100) + '%"></div></div>';
   }
-  return h + '</div><div class="hax"><span>0</span><span>' + fmt(Math.round(mx / 2)) + '</span><span>' + fmt(mx) + ' detections</span></div>';
+  return h + '</div><div class="hax"><span>0</span><span>' + fmt(Math.round(mx / 2)) + '</span><span>' + fmt(mx) + ' ' + (unit || 'detections') + '</span></div>';
 }
 function range(arr) {
   var mn = 1e9, mx = -1e9;
@@ -789,7 +860,7 @@ var CHARTS = [
       for (i = 0; i < b.length; i++) { v.push(b[i].avg); }
       var mx = maxOf(v);
       return { n: 'average detections per hour in each temperature band · ' + X.tempHours + ' hours of data', h: chart({ n: b.length, bars: v, yl: [mx, Math.round(mx / 2), 0],
-        xl: function (k) { return b[k].lo + '–' + (b[k].lo + 4) + '°'; }, every: 1 }) }; } },
+        xl: function (k) { return b[k].lo + '–' + (b[k].lo + 2) + '°'; }, every: b.length > 7 ? 2 : 1 }) }; } },
   { t: 'Typical day vs today', f: function () {
       var X = D.extra, cur = parseInt(D.now.slice(11, 13), 10), today = [], i;
       for (i = 0; i < 24; i++) { today.push(i <= cur ? D.hourly[i] : null); }
@@ -867,6 +938,590 @@ function pickChart() {
   }, false);
 })();
 
+/* ---------- data box window: tap the chart box or a top tile ---------- */
+var dbOn = false, dbKind = '', dbIdx = 0, lastTiles = [];
+// [what it shows, how to read it, did you know] per chart title
+var LEARN = {
+  'Activity by hour': ['Detections BirdNET logged in each hour of today. The highlighted bar is the current hour.',
+    'Tall bars are busy hours. Most songbirds are loudest at dawn and again before dusk, so expect two humps with a quiet middle.',
+    'Dawn song is loud and frequent because the air is calm and sound carries far. It also tells rivals and mates that the singer is alive and holding a territory.'],
+  'Activity heatmap': ['Detections for the last 7 days: one row per weekday, one column per hour. Brighter squares mean more detections.',
+    'Look for bright vertical stripes: hours that are busy every day. A dark stripe in the middle of the day is the usual midday lull.',
+    'Many birds are most active around dawn and dusk, when the light is dim, the air is cool and the day is less hot.'],
+  'Detections per day': ['The total number of detections on each of the last 30 days.',
+    'Spikes can mean a lively day, migration or one loud bird repeating itself. Dips often follow heavy rain, strong wind or a stretch when recording was off.',
+    'Rain and wind cut bird song and add noise that makes BirdNET less sure, so wet and windy days look quieter than they really were.'],
+  'Top birds today': ['The birds detected most often so far today. Bar length shows detections.',
+    'The count is how often a bird was heard, not how many birds there are. One bird singing from a perch can score hundreds.',
+    'Birds with a loud, repeated call often win this list, even when quieter birds are more numerous.'],
+  'Typical day vs today': ['Bars show your 30-day average for each hour. The line shows today so far.',
+    'When the line sits above the bars, that hour is busier than usual. Below the bars means quieter than usual.',
+    'Birds follow the light, not the clock, so the busy hours slide earlier or later through the year as sunrise moves.'],
+  'Top 10 species': ['Your most detected species since this station started recording.',
+    'Longer bars are birds heard more often. Local residents dominate because they are here every day, while migrants and rare visitors are heard only for a short time.',
+    'Detections measure how vocal and how close a bird is, as well as how common it is, so loud birds rank higher than shy ones.'],
+  'Species per day': ['How many different species were heard on each of the last 30 days.',
+    'Higher bars are days with more variety. Bars rising over several weeks often mean new arrivals or the start of a breeding season.',
+    'In spring and autumn, migrating birds stop over to rest and feed, so variety usually jumps in those weeks.'],
+  'Weekly rhythm': ['Average detections for each weekday over the last 8 weeks.',
+    'Differences are usually small. Birds do not know what day it is, so peaks mostly come from human noise, recording gaps and chance.',
+    'Traffic and weekday noise can hide quiet calls, so a weekend that looks busier may simply be quieter around the microphone.'],
+  'Species per month': ['The number of different species heard in each of the last 12 months.',
+    'Peaks show the months with the most variety. Compare the same month across years once there is enough history.',
+    'Migration and breeding seasons add species. Winter visitors arrive in autumn and leave in spring, so they show up in some months only.'],
+  'Confidence spread': ['BirdNET gives each detection a confidence score. Bars group detections by score, starting at 65%. Amber bars are lower scores, green bars are higher.',
+    'A tall green side means clear, strong calls. A heavy amber side means many faint or noisy detections, which are more likely to be wrong.',
+    'The score is not the chance of being right. For a surprising bird, play the clip and look at the spectrogram before you believe it.'],
+  'Dawn chorus': ['Each dot is the time of the first bird heard after 04:00 on one day. The dashed line is sunrise.',
+    'A dot below the dashed line means a bird was heard before sunrise. Tap a dot in the small box to see which bird it was.',
+    'Studies show birds with bigger eyes tend to start singing earlier, because they can see better in dim light.'],
+  'After dark': ['Species heard between 21:00 and 04:30 across all time, with the number of nights each was heard.',
+    'Longer bars mean more night detections. Compare the number of nights to tell regular night birds from one-off visitors.',
+    'Owls and nightjars call at night, and many migrating birds fly after dark and give short flight calls as they pass overhead.'],
+  'Night calendar': ['One row per night bird, one column per night for the last 30 nights. A bright square means that bird was heard that night.',
+    'A solid bright row is a resident night bird. Isolated squares are occasional visitors or passing migrants.',
+    'A night belongs to the evening it starts on, so a call at 02:00 counts for the evening before.'],
+  'Species discovery': ['The running total of different species you have heard, month by month.',
+    'A steep climb means many new species. A flat stretch means you have already heard most of the birds around.',
+    'Every list of local birds slows down over time. The last few species take the longest to find, and most come during migration.'],
+  'Temperature & air today': ['Your sensor readings for today: temperature (amber), humidity (blue) and PM2.5 dust (red, dashed). Tap a dot in the small box for another hour.',
+    'Each line has its own scale, so read its shape rather than its height. The note above the chart gives the real values.',
+    'Heavy rain and strong wind quiet many birds, so a sudden change in this chart often explains a quiet spell in the detections.'],
+  'Activity by temperature': ['Average detections per hour in each 2 °C temperature band, from your sensor history.',
+    'A tall bar is a temperature at which birds are most active. Treat it as a hint until it has several weeks of data.',
+    'Insects, the main food of many small birds, are more active in warmth, so insect-eating birds tend to follow the temperature.']
+};
+// same order as the tiles
+var LEARNT = [
+  ['How many bird sounds BirdNET identified today so far, and how that compares with the same time yesterday.',
+    'Higher than yesterday means a busier day so far. Early in the day the numbers are small, so compare again later.',
+    'One bird calling again and again adds many detections, so this counts sounds, not birds.'],
+  ['The number of different species heard today, and the total you have ever heard.',
+    'Today’s number is normally small next to the all-time total. A high number means a varied day.',
+    'The all-time total keeps growing slowly. New species come mainly in the migration seasons.'],
+  ['The hour of today with the most detections.',
+    'It is usually soon after sunrise. A busiest hour in the middle of the day often means one bird called for a long time.',
+    'Many birds peak in the first hours after sunrise, when the air is calm and sound carries well.'],
+  ['The species detected most often today.',
+    'It shows who was most vocal, not who is most common. A loud bird near the microphone usually wins.',
+    'Birds with a loud, repeated call often win, even when quieter birds are more numerous.'],
+  ['The time and species of the first detection of the day after 04:00.',
+    'It follows sunrise through the year. A detection well before sunrise is an early singer or a night bird.',
+    'Studies show birds with bigger eyes tend to start singing earlier, because they can see better in dim light.'],
+  ['Among the birds heard today, the one with the fewest detections ever.',
+    'A low all-time count means a rare visitor or a new arrival. Open the bird to play the clip and check the spectrogram.',
+    'Rare detections deserve a second listen: a low-confidence match on an unusual bird is the likeliest kind of mistake.'],
+  null,
+  ['Species heard on every one of the last 7 days.',
+    'A longer list means a stable local community. A shrinking list can mean birds are leaving or moving elsewhere.',
+    'These are mostly residents that stay all year, as opposed to migrants that visit for weeks or months.']
+];
+function dbLearn(a) {
+  if (!a) { return ''; }
+  return '<div class="dbl"><div><div class="vsec">What this shows</div><div class="dbt">' + esc(a[0]) + '</div></div>' +
+    '<div><div class="vsec">How to read it</div><div class="dbt">' + esc(a[1]) + '</div></div>' +
+    '<div><div class="vsec">Did you know</div><div class="dbt">' + esc(a[2]) + '</div></div></div>';
+}
+// Charts that have a date range: m = server metric, r = ranges that make sense, def = range on open,
+// ov:false = no dashed previous-period line, unit = what is counted, note = extra words under the title.
+var DM = {
+  'Activity by hour': { sp: 1, m: 'hour', r: ['today', '7', '30', '90', 'all'], def: 'today', note: 'added up for each hour of the day' },
+  'Activity heatmap': { sp: 1, m: 'heat', r: ['7', '30', '90', 'all'], def: '7', ov: false, note: 'brighter = more detections' },
+  'Detections per day': { sp: 1, m: 'day', r: ['7', '30', '90', 'all'], def: '30', note: 'long ranges are grouped by month' },
+  'Typical day vs today': { m: 'typical', r: ['7', '30', '90', 'all'], def: '30', ov: false, note: 'bars: average per hour · line: today so far' },
+  'Species per day': { m: 'spday', r: ['7', '30', '90', 'all'], def: '30', unit: 'species', note: 'different species heard' },
+  'Weekly rhythm': { sp: 1, m: 'weekday', r: ['30', '90', 'all'], def: '90', note: 'average per weekday' },
+  'Species per month': { m: 'month', r: ['90', 'all'], def: 'all', ov: false, unit: 'species', note: 'different species heard each month' },
+  'Confidence spread': { sp: 1, m: 'conf', r: ['today', '7', '30', '90', 'all'], def: '30', note: 'grouped by confidence' },
+  'Top birds today': { m: 'top', r: ['today', '7', '30', '90', 'all'], def: 'today', ov: false, note: 'bar length = detections' },
+  'Top 10 species': { m: 'top', r: ['today', '7', '30', '90', 'all'], def: 'all', ov: false, note: 'bar length = detections' },
+  'After dark': { m: 'dark', r: ['7', '30', '90', 'all'], def: 'all', ov: false, note: 'heard 21:00–04:30 · bar length = detections' },
+  'Night calendar': { m: 'ncal', r: ['7', '30', '90'], def: '30', ov: false, unit: 'nights', note: 'top 5 night callers · brighter = more calls' },
+  'Temperature & air today': { m: 'sens', r: ['today', '7', '30', 'all'], def: 'today', ov: false, unit: 'sensor readings', note: 'sensor log only goes back as far as it has been running' },
+  'Activity by temperature': { m: 'tband', r: ['7', '30', 'all'], def: 'all', ov: false, unit: 'detections per hour', note: 'per 2 °C band' },
+  'Dawn chorus': { m: 'dawn', r: ['7', '30', '90', 'all'], def: '30', ov: false, unit: 'first bird of each day', note: '' },
+  'Species discovery': { m: 'disc', r: ['all'], def: 'all', ov: false, unit: 'species', note: 'total species heard so far, by month' }
+};
+(function () { for (var i = 0; i < CHARTS.length; i++) { CHARTS[i].dm = DM[CHARTS[i].t]; } })();
+// Top tiles (index = tile order): each opens the window with the chart that explains it.
+function tm(base, def) { var o = {}, k; for (k in base) { o[k] = base[k]; } if (def) { o.def = def; } return o; }
+var TM = {
+  0: tm(DM['Detections per day'], '7'),
+  1: tm(DM['Species per day'], '30'),
+  2: tm(DM['Activity by hour'], '7'),
+  3: tm(DM['Top birds today'], 'today'),
+  4: tm(DM['Dawn chorus'], '30'),
+  5: { m: 'rare', r: ['today', '7', '30', '90', 'all'], def: 'today', ov: false, unit: 'species', note: 'rarest first · by all-time detections' },
+  7: { m: 'reg', r: ['7', '30', '90'], def: '7', ov: false, unit: 'species', note: 'most days heard first' }
+};
+var RNG = [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['all', 'All time']];
+var WDN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+var dbRange = '30', dbCmp = true, dbData = null, dbReq = 0, dbFail = false;
+function dbCfg() { return dbKind === 'chart' ? CHARTS[dbIdx].dm : (TM[dbIdx] || null); }
+function dmy(s, y) { return parseInt(s.slice(8), 10) + ' ' + MON[parseInt(s.slice(5, 7), 10) - 1] + (y ? ' ’' + s.slice(2, 4) : ''); }
+function dbNote(cfg, j) {
+  var T = { today: 'today', '7': 'last 7 days', '30': 'last 30 days', '90': 'last 90 days', all: 'all time' };
+  var y = j.from.slice(0, 4) !== j.to.slice(0, 4);
+  return (cfg.sp && dbSci ? dbSciName + ' · ' : '') + (cfg.unit || 'detections') + ' · ' + T[j.r] + ' · ' + (j.from === j.to ? dmy(j.to, 0) : dmy(j.from, y) + ' – ' + dmy(j.to, y)) + (cfg.note ? ' · ' + cfg.note : '');
+}
+function dbRangeRow(cfg) {
+  var h = '<div class="dbr">', i, r;
+  for (i = 0; i < RNG.length; i++) {
+    r = RNG[i][0];
+    h += '<button class="dbb' + (r === dbRange ? ' on' : '') + (cfg.r.indexOf(r) < 0 ? ' off' : '') + '" data-r="' + r + '">' + RNG[i][1] + '</button>';
+  }
+  h += '<i></i>';
+  if (cfg.sp) { h += '<button id="dbbird" class="dbb' + (dbSci ? ' on' : '') + '">' + esc(dbSci ? dbSciName : 'All birds') + ' ▾</button>'; }
+  if (cfg.ov !== false) { h += '<button id="dbcmp" class="dbb' + (dbCmp ? ' on' : '') + '" style="margin-left:8px">Compare</button>'; }
+  h += '</div>';
+  if (cfg.sp && dbPickOpen) {
+    h += '<div id="dbpick"><div class="dbp' + (dbSci ? '' : ' on') + '" data-s="">All birds</div>';
+    if (!dbSpecies) { h += '<div class="dbp">Loading…</div>'; }
+    else { for (i = 0; i < dbSpecies.length; i++) { h += '<div class="dbp' + (dbSpecies[i].sci === dbSci ? ' on' : '') + '" data-s="' + esc(dbSpecies[i].sci) + '" data-n="' + esc(dbSpecies[i].name) + '">' + esc(dbSpecies[i].name) + '<span>' + fmt(dbSpecies[i].c) + '</span></div>'; } }
+    h += '</div>';
+  }
+  return h;
+}
+var dbSci = '', dbSciName = '', dbPickOpen = false, dbSpecies = null;
+function dbSpeciesLoad() {
+  if (dbSpecies) { return; }
+  getJson(API + '?action=species', function (j) { if (j.status === 'success') { dbSpecies = j.list; if (dbOn) { renderDb(); } } });
+}
+/* ---- Dawn chorus window ---- */
+var dbDay = '', dbDayData = null, dbDReq = 0;
+function dbDayLoad(d) {
+  var req = ++dbDReq;
+  dbDay = d; dbDayData = null;
+  renderDb();
+  getJson(API + '?action=dawnday&d=' + d, function (x) {
+    if (req !== dbDReq || !dbOn) { return; }
+    dbDayData = x.status === 'success' ? x : null;
+    renderDb();
+  }, function () { if (req === dbDReq && dbOn) { dbDayData = null; renderDb(); } });
+}
+function dawnPick(j) {
+  var i, ok = false;
+  for (i = 0; i < j.days.length; i++) { if (j.days[i].d === dbDay) { ok = true; } }
+  if (ok) { return; }
+  for (i = j.days.length - 1; i >= 0; i--) { if (j.days[i].f !== null) { dbDayLoad(j.days[i].d); return; } }
+}
+function dayName(s) {
+  return DAYS[new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8)).getDay()] + ' ' + parseInt(s.slice(8), 10) + ' ' + MON[parseInt(s.slice(5, 7), 10) - 1];
+}
+function relMin(m) { var r = Math.round(Math.abs(m)); return r === 0 ? 'at sunrise' : r + ' min ' + (m < 0 ? 'before' : 'after') + ' sunrise'; }
+function dawnHtml(j) {
+  var d = j.days, w = [], f = [], s = [], i, sum = 0, pre = 0, e = null, l = null, off = [], h, lo, hi, rf, marks = [], n = d.length, bn = j.bins, pk = 0, mx, ins = [], a1 = 0, a2 = 0, half, q, c;
+  for (i = 0; i < n; i++) {
+    f.push(d[i].f); s.push(d[i].s);
+    if (d[i].f === null || d[i].s === null) { continue; }
+    w.push(d[i]); off.push(d[i].f - d[i].s); sum += d[i].f - d[i].s;
+    if (d[i].f < d[i].s) { pre++; }
+    if (!e || d[i].f < e.f) { e = d[i]; }
+    if (!l || d[i].f > l.f) { l = d[i]; }
+  }
+  rf = range(f.concat(s));
+  if (!w.length || !rf) { return '<div class="dbld">Not enough data in this range yet.</div>'; }
+  lo = Math.floor(rf[0] / 30) * 30; hi = Math.ceil(rf[1] / 30) * 30;
+  for (i = 0; i < n; i++) {
+    if (f[i] === null) { continue; }
+    marks.push({ i: i, v: f[i], min: lo, max: hi, sel: d[i].d === dbDay, label: (n <= 30 && s[i] - f[i] >= 45) ? d[i].n : '' });
+  }
+  h = '<div class="dbst"><div><b>' + (sum / w.length < 0 ? '−' : '+') + Math.abs(Math.round(sum / w.length)) + ' min</b><span>average first bird vs sunrise</span></div>' +
+    '<div><b>' + e.t + '</b><span>earliest · ' + dmy(e.d, 0) + '</span></div><div><b>' + l.t + '</b><span>latest · ' + dmy(l.d, 0) + '</span></div>' +
+    '<div><b>' + Math.round(pre / w.length * 100) + '%</b><span>of mornings a bird sang before sunrise</span></div></div>';
+  h += '<div class="dbch">' + chart({ n: n, yl: [hm(hi), hm((lo + hi) / 2), hm(lo)], every: Math.max(1, Math.ceil(n / 8)), marks: marks,
+    xl: function (k) { return parseInt(d[k].d.slice(8), 10) + ' ' + MON[parseInt(d[k].d.slice(5, 7), 10) - 1]; },
+    lines: [{ v: s, min: lo, max: hi, color: '#e5b062', dash: 1 }, { v: f, min: lo, max: hi, color: 'var(--acc)' }] }) + '</div>';
+  h += '<div class="dbc">solid = first bird of the day · dashed = sunrise · lower = earlier · tap a dot to see that morning</div>';
+  // selected morning + who sings first
+  h += '<div class="dbg"><div><div class="dbh">' + (dbDay ? dayName(dbDay) + ' · birds in order of arrival' : 'Morning') + '</div>';
+  if (dbDayData && dbDayData.d === dbDay) {
+    if (!dbDayData.list.length) { h += '<div class="dbc">No birds heard that morning.</div>'; }
+    for (i = 0; i < dbDayData.list.length; i++) {
+      q = dbDayData.list[i];
+      h += '<div class="dwr' + (q.m < dbDayData.s ? ' pre' : '') + '"><b>' + q.t + '</b><span>' + esc(q.n) + '</span><em>' + (dbDayData.s === null ? '' : (q.m - dbDayData.s < 0 ? '−' : '+') + Math.abs(q.m - dbDayData.s) + ' min') + '</em></div>';
+    }
+  } else { h += '<div class="dbc">' + (dbDay ? 'Loading…' : 'Tap a dot above.') + '</div>'; }
+  h += '</div><div><div class="dbh">Who sings first</div>';
+  h += j.first.length ? hbars(j.first, 'mornings') : '<div class="dbc">No data.</div>';
+  h += '</div></div>';
+  // chorus shape: detections by time relative to sunrise
+  mx = maxOf(bn);
+  for (i = 0; i < bn.length; i++) { if (bn[i] > bn[pk]) { pk = i; } }
+  h += '<div class="dbh">Chorus shape · detections by time from sunrise</div><div class="dbs2">' + chart({ n: 18, bars: bn, max: mx, yl: [fmt(mx), fmt(Math.round(mx / 2)), 0], every: 2,
+    xl: function (k) { var v = k * 15 - 90; return v === 0 ? 'sunrise' : (v > 0 ? '+' : '−') + Math.abs(v) + 'm'; },
+    col: function (k) { return k < 6 ? '#e5b062' : 'var(--acc)'; } }) + '</div>' + RO;
+  // live sentences
+  ins.push('On average the first bird is heard ' + relMin(sum / w.length) + ' (' + w.length + ' mornings).');
+  ins.push(pre ? 'A bird sang before sunrise on ' + pre + ' of ' + w.length + ' mornings.' : 'No bird was heard before sunrise in this range.');
+  if (j.first.length) { ins.push(j.first[0].name + ' is first on ' + j.first[0].c + ' of ' + w.length + ' mornings (' + Math.round(j.first[0].c / w.length * 100) + '%).'); }
+  q = pk * 15 - 90;
+  ins.push('The chorus is loudest ' + (q >= 0 ? 'from ' + q + ' to ' + (q + 15) + ' min after sunrise' : q + 15 <= 0 ? 'from ' + Math.abs(q + 15) + ' to ' + Math.abs(q) + ' min before sunrise' : 'around sunrise') + '.');
+  ins.push('Earliest start: ' + e.t + ' on ' + dmy(e.d, 0) + ' (' + e.n + '), ' + relMin(e.f - e.s) + '.');
+  if (w.length >= 14) {
+    half = Math.floor(off.length / 2);
+    for (i = 0; i < half; i++) { a1 += off[i]; }
+    for (i = half; i < off.length; i++) { a2 += off[i]; }
+    c = a2 / (off.length - half) - a1 / half;
+    ins.push(Math.abs(c) < 3 ? 'Start time relative to sunrise is steady across this range.' : 'Lately the first bird comes ' + Math.round(Math.abs(c)) + ' min ' + (c < 0 ? 'earlier' : 'later') + ' relative to sunrise than at the start of this range.');
+  }
+  h += '<div class="dbh">What your data says</div>';
+  for (i = 0; i < ins.length; i++) { h += '<div class="dbi">' + esc(ins[i]) + '</div>'; }
+  return h;
+}
+/* ---- sensor charts ---- */
+var dbSel = -1;   // point picked on the sensor chart (-1 = latest)
+function sensHtml(j) {
+  var p = j.pts, n = p.length, T = [], U = [], P = [], i, pts = 0, rt, rh, rp, lines, marks = [], sel = -1, q, tm, h, ev = j.hourly ? 3 : Math.max(1, Math.ceil(n / 8));
+  for (i = 0; i < n; i++) { T.push(p[i].t); U.push(p[i].u); P.push(p[i].p); if (p[i].t !== null) { pts++; sel = i; } }
+  if (pts < 2) { return '<div class="dbld">Not enough sensor readings in this range yet.</div>'; }
+  rt = range(T); rh = range(U); rp = range(P);
+  if (dbSel >= 0 && dbSel < n && T[dbSel] !== null) { sel = dbSel; }
+  tm = (rt[0] + rt[1]) / 2;
+  lines = [{ v: T, min: rt[0], max: rt[1], color: '#e5b062' }];
+  if (rh) { lines.push({ v: U, min: rh[0], max: rh[1], color: '#7fc0d6' }); }
+  if (rp) { lines.push({ v: P, min: rp[0], max: rp[1], color: '#d0524a', dash: 1 }); }
+  for (i = 0; i < n; i++) { if (T[i] !== null) { marks.push({ i: i, v: T[i], min: rt[0], max: rt[1], sel: i === sel }); } }
+  q = p[sel];
+  h = '<div class="dbch">' + chart({ n: n, yl: [Math.round(rt[1]) + '°', Math.round(tm) + '°', Math.round(rt[0]) + '°'], every: ev, marks: marks, lines: lines,
+    xl: function (k) { return j.hourly ? pad(k) + 'h' : dmy(p[k].l, 0); } }) + '</div>';
+  h += '<div class="dbc"><b>' + (j.hourly ? q.l + ':00' : dmy(q.l, 0)) + '</b> · ' + q.t + '°C' + (!j.hourly && q.tn !== null ? ' (' + q.tn + '–' + q.tx + ')' : '') +
+    (q.u !== null ? ' · humidity ' + q.u + ' %' : '') + (q.p !== null ? ' · PM2.5 ' + q.p : '') + ' · tap a dot for another ' + (j.hourly ? 'hour' : 'day') + '</div>';
+  h += '<div class="dbc">amber = temperature · blue = humidity · dashed red = PM2.5 (each line has its own scale)' + (j.hourly ? '' : ' · daily averages') + '</div>';
+  return h;
+}
+function tbandHtml(j) {
+  var b = j.bands, v = [], i, best = null, mx, h;
+  if (j.hours < 24 || !b.length) { return '<div class="dbld">Collecting data: needs about a day of sensor readings (' + j.hours + ' hours in this range).</div>'; }
+  for (i = 0; i < b.length; i++) { v.push(b[i].avg); if (!best || b[i].avg > best.avg) { best = b[i]; } }
+  mx = maxOf(v);
+  h = '<div class="dbch">' + chart({ n: b.length, bars: v, max: mx, yl: [mx, Math.round(mx / 2), 0], every: b.length > 9 ? 2 : 1,
+    xl: function (k) { return b[k].lo + '–' + (b[k].lo + 2) + '°'; } }) + '</div>';
+  return h + RO + '<div class="dbc">Busiest band:<b>' + best.lo + '–' + (best.lo + 2) + '°C</b> (' + best.avg + ' detections per hour) · ' + j.hours + ' hours of sensor data · a band with few hours is less reliable</div>';
+}
+function dbChartHtml(cfg, j) {
+  var m = cfg.m, v = j.v || [], n = v.length, ov = dbCmp && cfg.ov !== false && j.prev, mx, o, w, k, t, rows = [], lab, mo;
+  if (m === 'dawn') { return dawnHtml(j); }
+  if (m === 'rare' || m === 'reg') {
+    if (!j.list.length) { return '<div class="dbld">No birds in this range.</div>'; }
+    t = '';
+    for (k = 0; k < j.list.length; k++) {
+      w = j.list[k];
+      t += m === 'rare' ? '<div class="dwr"><b>' + fmt(w.tot) + '×</b><span>' + esc(w.name) + '</span><em>' + fmt(w.c) + ' in this range</em></div>' :
+        '<div class="dwr"><b>' + w.dd + '/' + j.span + '</b><span>' + esc(w.name) + '</span><em>' + fmt(w.c) + ' detections</em></div>';
+    }
+    return t + '<div class="dbc">' + (m === 'rare' ? 'left number = detections ever (all time)' : 'left number = days heard out of ' + j.span) + '</div>';
+  }
+  if (m === 'top') { return j.list.length ? hbars(j.list) : '<div class="dbld">No detections in this range.</div>'; }
+  if (m === 'dark') {
+    if (!j.list.length) { return '<div class="dbld">No night detections in this range.</div>'; }
+    for (k = 0; k < j.list.length; k++) { rows.push({ name: j.list[k].name + ' · ' + j.list[k].nights + ' night' + (j.list[k].nights === 1 ? '' : 's'), c: j.list[k].c }); }
+    return hbars(rows) + '<div class="dbc">' + fmt(j.total) + ' night detections on ' + j.nights + ' nights</div>';
+  }
+  if (m === 'ncal') {
+    if (!j.grid.length) { return '<div class="dbld">No night detections in this range.</div>'; }
+    t = Math.max(1, Math.ceil(j.days.length / 8));
+    return heat(j.grid.map(function (r) { return { lab: r.name, v: r.v }; }), { lw: 170, xl: function (q) { return q % t === 0 ? dmy(j.days[q], 0) : ''; } }) + RO.replace('bar', 'square');
+  }
+  if (m === 'sens') { return sensHtml(j); }
+  if (m === 'tband') { return tbandHtml(j); }
+  if (m === 'heat') {
+    for (w = 0; w < 7; w++) { rows.push({ w: w, v: j.grid[w] }); }
+    return heat(rows) + RO.replace('bar', 'square');
+  }
+  mx = maxOf(v);
+  if (ov) { mx = Math.max(mx, maxOf(j.prev)); }
+  if (m === 'typical') { mx = Math.ceil(Math.max(mx, maxOf(D.hourly))); }
+  o = { n: n, bars: v, max: mx, yl: [fmt(mx), fmt(Math.round(mx / 2)), 0], every: 1 };
+  if (ov) { o.lines = [{ v: j.prev, min: 0, max: mx, color: '#e5b062', dash: 1 }]; }
+  if (m === 'hour' || m === 'typical') {
+    o.xl = function (q) { return pad(q) + 'h'; };
+    o.every = 3;
+    if (m === 'hour' && j.r === 'today') { o.hl = parseInt(D.now.slice(11, 13), 10); }
+    if (m === 'typical') {
+      t = [];
+      k = parseInt(D.now.slice(11, 13), 10);
+      for (w = 0; w < 24; w++) { t.push(w <= k ? D.hourly[w] : null); }
+      o.lines = [{ v: t, min: 0, max: mx, color: '#f0d27a' }];
+    }
+  } else if (m === 'weekday') {
+    o.xl = function (q) { return WDN[q]; };
+  } else if (m === 'conf') {
+    o.xl = function (q) { return (65 + q * 5) + (q === 6 ? '%+' : '%'); };
+    o.col = function (q) { var f = q / 6; return 'rgb(' + Math.round(229 - 150 * f) + ',' + Math.round(176 - 13 * f) + ',' + Math.round(98 + 8 * f) + ')'; };
+  } else {   // day, spday, month, disc: dated buckets
+    lab = j.labels || [];
+    mo = lab.length && lab[0].length === 7;
+    o.xl = function (q) {
+      var s = lab[q] || '';
+      return mo ? MON[parseInt(s.slice(5, 7), 10) - 1] + ' ’' + s.slice(2, 4) : parseInt(s.slice(8), 10) + ' ' + MON[parseInt(s.slice(5, 7), 10) - 1];
+    };
+    o.every = Math.max(1, Math.ceil(n / 8));
+  }
+  return chart(o) + RO;
+}
+// Tap a bar (or heatmap square) to read its exact value.
+var RO = '<div class="dbc" id="dbro">Tap a bar for its exact value.</div>';
+function dbVal(cfg, j, k) {
+  var m = cfg.m, v = j.v ? j.v[k] : 0, u = cfg.unit || 'detections', a, lab, nm, s, pv = (dbCmp && cfg.ov !== false && j.prev) ? j.prev[k] : undefined;
+  if (m === 'dawn') {
+    a = k * 15 - 90;
+    return '<b>' + (a >= 0 ? a + '–' + (a + 15) + ' min after sunrise' : Math.abs(a + 15) + '–' + Math.abs(a) + ' min before sunrise') + '</b> · ' + fmt(j.bins[k]) + ' detections';
+  }
+  if (m === 'tband') { a = j.bands[k]; return '<b>' + a.lo + '–' + (a.lo + 2) + '°C</b> · ' + a.avg + ' detections per hour · ' + a.n + ' hour' + (a.n === 1 ? '' : 's') + ' of readings'; }
+  if (m === 'hour') { s = '<b>' + pad(k) + ':00–' + pad(k) + ':59</b> · ' + fmt(v) + ' ' + u; }
+  else if (m === 'typical') { s = '<b>' + pad(k) + ':00</b> · average ' + v + ' per hour' + (k <= parseInt(D.now.slice(11, 13), 10) ? ' · today ' + D.hourly[k] : ''); }
+  else if (m === 'weekday') { s = '<b>' + WDN[k] + '</b> · average ' + fmt(v) + ' per day'; }
+  else if (m === 'conf') { s = '<b>' + (65 + k * 5) + (k === 6 ? '% and above' : '–' + (70 + k * 5) + '%') + '</b> · ' + fmt(v) + ' ' + u; }
+  else {
+    lab = (j.labels || [])[k] || '';
+    nm = lab.length === 7 ? MON[parseInt(lab.slice(5, 7), 10) - 1] + ' ' + lab.slice(0, 4) : dayName(lab);
+    s = '<b>' + nm + '</b> · ' + fmt(v) + ' ' + u + (m === 'disc' ? ' heard so far' : '');
+  }
+  return pv !== undefined && pv !== null ? s + ' · period before: ' + fmt(pv) : s;
+}
+function dbTap(cfg) {
+  var j = dbData, ro = $('dbro'), m = cfg.m, i, r, nodes, last = null, cs, rws;
+  function mark(el, cls) { if (last) { last.style.background = ''; last.style.outline = ''; } last = el; if (cls) { el.style.outline = '2px solid #f0d27a'; } else { el.style.background = 'rgba(240,210,122,.16)'; } }
+  if (m === 'heat' || m === 'ncal') {
+    rws = $('dbbody').querySelectorAll('.hmr');
+    for (r = 0; r < rws.length; r++) {
+      cs = rws[r].querySelectorAll('i');
+      for (i = 0; i < cs.length; i++) {
+        cs[i].onclick = (function (rr, ii) { return function () {
+          var v = m === 'heat' ? j.grid[rr][ii] : j.grid[rr].v[ii];
+          ro.innerHTML = m === 'heat' ? '<b>' + WDN[rr] + ' ' + pad(ii) + ':00</b> · ' + fmt(v) + ' detections in this range' :
+            '<b>' + esc(j.grid[rr].name) + '</b> · night of ' + dmy(j.days[ii], 0) + ' · ' + v + ' call' + (v === 1 ? '' : 's');
+          mark(this, 1);
+        }; })(r, i);
+      }
+    }
+    return;
+  }
+  nodes = $('dbbody').querySelectorAll(m === 'dawn' ? '.dbs2 .b' : '.dbch .b');
+  for (i = 0; i < nodes.length; i++) {
+    nodes[i].onclick = (function (ii) { return function () { ro.innerHTML = dbVal(cfg, j, ii); mark(this, 0); }; })(i);
+  }
+}
+function dbCmpHtml(cfg, j) {
+  if (j.prevTotal === undefined) { return ''; }
+  var a = j.total, b = j.prevTotal, p, nm = j.r === 'today' ? ['Today so far', 'yesterday (whole day)'] : ['This period', 'the period before'];
+  var h = '<div class="dbc">' + nm[0] + ': <b>' + fmt(a) + '</b> ' + (cfg.unit || 'detections') + ' · ' + nm[1] + ': <b>' + fmt(b) + '</b>';
+  if (b > 0) { p = Math.round((a - b) / b * 100); h += ' · <b class="' + (p >= 0 ? 'up' : 'dn') + '">' + (p > 0 ? '+' : '') + p + '%</b>'; } else { h += ' · no earlier data'; }
+  if (dbCmp && cfg.ov !== false && j.prev) { h += ' · dashed line = ' + nm[1]; }
+  return h + '</div>';
+}
+function dbWire(cfg) {
+  var b = $('dbbody').querySelectorAll('.dbb'), i, mk = $('dbbody').querySelectorAll('.mk');
+  if ($('dbro') && dbData) { dbTap(cfg); }
+  for (i = 0; i < mk.length; i++) {
+    mk[i].onclick = function () {
+      var ix = parseInt(this.getAttribute('data-i'), 10);
+      if (dbData && dbData.days) { dbDayLoad(dbData.days[ix].d); } else if (dbData && dbData.pts) { dbSel = ix; renderDb(); }
+    };
+  }
+  var pk = $('dbbody').querySelectorAll('.dbp');
+  for (i = 0; i < pk.length; i++) {
+    pk[i].onclick = function () {
+      if (!this.hasAttribute('data-s')) { return; }
+      dbSci = this.getAttribute('data-s'); dbSciName = this.getAttribute('data-n') || ''; dbPickOpen = false;
+      dbData = null; dbFail = false; dbSel = -1;
+      renderDb();
+      dbLoad();
+    };
+  }
+  for (i = 0; i < b.length; i++) {
+    b[i].onclick = function () {
+      if (this.id === 'dbcmp') { dbCmp = !dbCmp; renderDb(); return; }
+      if (this.id === 'dbbird') { dbPickOpen = !dbPickOpen; dbSpeciesLoad(); renderDb(); return; }
+      var r = this.getAttribute('data-r');
+      if (cfg.r.indexOf(r) < 0 || r === dbRange) { return; }
+      dbRange = r; dbData = null; dbFail = false; dbSel = -1;
+      renderDb();
+      dbLoad();
+    };
+  }
+}
+function dbLoad() {
+  var cfg = dbCfg(), req;
+  if (!cfg) { return; }
+  req = ++dbReq;
+  getJson(API + '?action=' + (cfg.m === 'dawn' ? 'dawn' : 'detail&m=' + cfg.m) + '&r=' + dbRange + (cfg.sp && dbSci ? '&sci=' + encodeURIComponent(dbSci) : ''), function (j) {
+    if (req !== dbReq || !dbOn) { return; }
+    dbFail = j.status !== 'success';
+    dbData = dbFail ? null : j;
+    if (dbData && cfg.m === 'dawn') { dawnPick(dbData); }
+    renderDb();
+  }, function () { if (req === dbReq && dbOn) { dbFail = true; renderDb(); } });
+}
+// Plain sentences built from the numbers the window just loaded.
+function dbBucket(lab) { return lab.length === 7 ? MON[parseInt(lab.slice(5, 7), 10) - 1] + ' ' + lab.slice(0, 4) : dayName(lab); }
+function dbInsights(cfg, j) {
+  var m = cfg.m, ins = [], v = j.v || [], i, s = 0, pk = 0, lo = 0, a, b, c, z = 0, lab = j.labels || [], per, l;
+  function pct(x, y) { return y > 0 ? Math.round(x / y * 100) : 0; }
+  for (i = 0; i < v.length; i++) { s += v[i]; if (v[i] > v[pk]) { pk = i; } if (v[i] < v[lo]) { lo = i; } if (!v[i]) { z++; } }
+  per = lab.length && lab[0].length === 7 ? 'month' : 'day';
+  if (m === 'hour' && s) {
+    ins.push('Busiest hour: ' + pad(pk) + ':00–' + pad(pk) + ':59 with ' + fmt(v[pk]) + ' detections (' + pct(v[pk], s) + '% of the total).');
+    for (a = 0, i = 5; i < 10; i++) { a += v[i]; }
+    ins.push(pct(a, s) + '% of detections happen between 05:00 and 09:59.');
+    for (a = 0, i = 21; i < 24; i++) { a += v[i]; }
+    for (i = 0; i < 5; i++) { a += v[i]; }
+    if (a) { ins.push(pct(a, s) + '% are heard at night (21:00–04:59).'); }
+  } else if (m === 'day' && s) {
+    ins.push('Busiest ' + per + ': ' + dbBucket(lab[pk]) + ' with ' + fmt(v[pk]) + ' detections.');
+    ins.push('Average: ' + fmt(Math.round(s / v.length)) + ' detections per ' + per + '.');
+    if (z) { ins.push('Nothing was detected on ' + z + ' ' + per + (z === 1 ? '' : 's') + ' (the recorder may have been off).'); } else { ins.push('Quietest ' + per + ': ' + dbBucket(lab[lo]) + ' with ' + fmt(v[lo]) + '.'); }
+  } else if (m === 'spday' && s) {
+    ins.push('Most species in one ' + per + ': ' + v[pk] + ' on ' + dbBucket(lab[pk]) + '.');
+    ins.push('Average: ' + (s / v.length).toFixed(1) + ' different species per ' + per + '.');
+  } else if (m === 'month' && s) {
+    ins.push('Richest month: ' + dbBucket(lab[pk]) + ' with ' + v[pk] + ' species.');
+    if (v.length > 1 && lab[lo] !== D.now.slice(0, 7)) { ins.push('Quietest month: ' + dbBucket(lab[lo]) + ' with ' + v[lo] + ' species.'); }
+  } else if (m === 'weekday' && s) {
+    ins.push('Busiest weekday: ' + WDN[pk] + ' (average ' + fmt(v[pk]) + ' detections).');
+    ins.push('Quietest weekday: ' + WDN[lo] + ' (average ' + fmt(v[lo]) + ').');
+  } else if (m === 'conf' && s) {
+    ins.push(pct(v[5] + v[6], s) + '% of detections are 90% confident or higher.');
+    if (pct(v[0], s) > 0) { ins.push(pct(v[0], s) + '% sit in the lowest band (65–70%). Treat those with care: some may be wrong.'); }
+  } else if (m === 'heat') {
+    a = 0; b = 0; c = 0;
+    for (i = 0; i < 7; i++) { for (l = 0; l < 24; l++) { if (j.grid[i][l] > a) { a = j.grid[i][l]; b = i; c = l; } } }
+    if (a) { ins.push('Busiest slot: ' + WDN[b] + ' at ' + pad(c) + ':00 with ' + fmt(a) + ' detections.'); }
+  } else if (m === 'typical' && s) {
+    c = parseInt(D.now.slice(11, 13), 10);
+    for (a = 0, b = 0, i = 0; i <= c; i++) { a += D.hourly[i]; b += v[i]; }
+    if (b > 0) { ins.push('So far today: ' + fmt(a) + ' detections, ' + Math.abs(Math.round((a - b) / b * 100)) + '% ' + (a >= b ? 'above' : 'below') + ' a typical day by this hour.'); }
+    ins.push('A typical day peaks at ' + pad(pk) + ':00 (about ' + v[pk] + ' detections an hour).');
+  } else if (m === 'disc' && v.length) {
+    ins.push(v[v.length - 1] + ' species heard so far.');
+    if (v.length > 3) { ins.push((v[v.length - 1] - v[v.length - 4]) + ' of them are new in the last 3 months.'); }
+  } else if (m === 'top' && j.list.length) {
+    ins.push(j.list[0].name + ' leads with ' + fmt(j.list[0].c) + ' detections (' + pct(j.list[0].c, j.total) + '% of everything heard).');
+    for (a = 0, i = 0; i < Math.min(3, j.list.length); i++) { a += j.list[i].c; }
+    ins.push('The top 3 birds make up ' + pct(a, j.total) + '% of all detections in this range.');
+  } else if (m === 'dark' && j.list.length) {
+    ins.push(j.list[0].name + ' is the most frequent night caller: ' + fmt(j.list[0].c) + ' detections on ' + j.list[0].nights + ' night' + (j.list[0].nights === 1 ? '' : 's') + '.');
+    ins.push(fmt(j.total) + ' night detections across ' + j.nights + ' night' + (j.nights === 1 ? '' : 's') + ' in this range.');
+  } else if (m === 'ncal' && j.grid.length) {
+    for (a = 0, i = 0; i < j.grid[0].v.length; i++) { if (j.grid[0].v[i]) { a++; } }
+    ins.push(j.grid[0].name + ' called on ' + a + ' of ' + j.days.length + ' nights.');
+  } else if (m === 'sens') {
+    a = null; b = null; c = null;
+    for (i = 0; i < j.pts.length; i++) {
+      l = j.pts[i];
+      if (l.t === null) { continue; }
+      if (!a || l.t < a.t) { a = l; }
+      if (!b || l.t > b.t) { b = l; }
+      if (l.p !== null && (!c || l.p > c.p)) { c = l; }
+    }
+    if (a) { ins.push('Temperature ranged from ' + a.t + '°C (' + (j.hourly ? a.l + ':00' : dmy(a.l, 0)) + ') to ' + b.t + '°C (' + (j.hourly ? b.l + ':00' : dmy(b.l, 0)) + ').'); }
+    if (c) { ins.push('Dust (PM2.5) peaked at ' + c.p + ' around ' + (j.hourly ? c.l + ':00' : dmy(c.l, 0)) + '. Lower is cleaner air.'); }
+  } else if (m === 'tband' && j.bands.length) {
+    a = null; b = null;
+    for (i = 0; i < j.bands.length; i++) {
+      if (j.bands[i].n < 3) { continue; }
+      if (!a || j.bands[i].avg > a.avg) { a = j.bands[i]; }
+      if (!b || j.bands[i].avg < b.avg) { b = j.bands[i]; }
+    }
+    if (a && b && a !== b && b.avg > 0) { ins.push('Birds were ' + (a.avg / b.avg).toFixed(1) + '× more active at ' + a.lo + '–' + (a.lo + 2) + '°C than at ' + b.lo + '–' + (b.lo + 2) + '°C (bands with at least 3 hours of readings).'); }
+    ins.push('Temperature and time of day are linked, so warm bands can simply be the busy morning hours.');
+  } else if (m === 'rare' && j.list.length) {
+    for (a = 0, i = 0; i < j.list.length; i++) { if (j.list[i].tot === 1) { a++; } }
+    ins.push('Rarest: ' + j.list[0].name + ', heard ' + fmt(j.list[0].tot) + ' time' + (j.list[0].tot === 1 ? '' : 's') + ' ever.');
+    if (a) { ins.push(a + ' of these birds have been heard only once, ever.'); }
+  } else if (m === 'reg' && j.list.length) {
+    for (a = 0, i = 0; i < j.list.length; i++) { if (j.list[i].dd >= j.span) { a++; } }
+    ins.push(a + ' bird' + (a === 1 ? ' was' : 's were') + ' heard on every one of the ' + j.span + ' days.');
+  }
+  return ins;
+}
+function dbPanel(cfg) {
+  var h = dbRangeRow(cfg), ins, i, t = '';
+  if (dbData && dbData.m === cfg.m && dbData.r === dbRange) {
+    $('dbsub').textContent = dbNote(cfg, dbData);
+    ins = cfg.m === 'dawn' ? [] : dbInsights(cfg, dbData);
+    if (ins.length) {
+      t = '<div class="dbh">What your data says</div>';
+      for (i = 0; i < ins.length; i++) { t += '<div class="dbi">' + esc(ins[i]) + '</div>'; }
+    }
+    return h + '<div class="dbch">' + dbChartHtml(cfg, dbData) + '</div>' + dbCmpHtml(cfg, dbData) + t;
+  }
+  $('dbsub').textContent = '';
+  return h + '<div class="dbld">' + (dbFail ? 'Could not load this range. Tap a range button to try again.' : 'Loading…') + '</div>';
+}
+function renderDb() {
+  if (!D) { return; }
+  var keep = $('dbcard').scrollTop, c, x, h, cfg = dbCfg();
+  $('dbnav').style.display = dbKind === 'chart' ? '' : 'none';
+  $('dbpos').textContent = (dbIdx + 1) + ' / ' + CHARTS.length;
+  if (dbKind === 'chart') {
+    $('dbhead').textContent = (cfg && cfg.m === 'sens' && dbRange !== 'today') ? 'Temperature & air' : CHARTS[dbIdx].t;
+    if (cfg) {
+      h = dbPanel(cfg);
+    } else {
+      c = CHARTS[dbIdx].f();
+      $('dbsub').textContent = c.n;
+      h = c.h;
+    }
+    $('dbbody').innerHTML = h + dbLearn(LEARN[CHARTS[dbIdx].t]);
+    if (cfg) { dbWire(cfg); }
+  } else {
+    x = lastTiles[dbIdx];
+    $('dbhead').textContent = x[0];
+    $('dbsub').textContent = '';
+    h = '<div class="dbv">' + esc(x[1]) + '</div><div class="dbs">' + esc(x[2]) + '</div>' + (cfg ? dbPanel(cfg) : '');
+    $('dbbody').innerHTML = h + dbLearn(LEARNT[dbIdx]);
+    if (cfg) { dbWire(cfg); }
+  }
+  $('dbcard').scrollTop = keep;
+}
+function openDb(kind, idx) {
+  dbOn = true; dbKind = kind; dbIdx = idx; dbData = null; dbFail = false; dbReq++; dbDay = ''; dbDayData = null; dbDReq++; dbSel = -1;
+  var cfg = dbCfg();
+  if (cfg) { dbRange = cfg.def; }
+  $('dbcard').scrollTop = 0;
+  $('dbstat').className = 'on';
+  renderDb();
+  dbLoad();
+}
+// next / previous chart inside the window (swipe or arrows)
+function dbGo(dl) {
+  if (!dbOn || dbKind !== 'chart') { return; }
+  openDb('chart', (dbIdx + dl + CHARTS.length) % CHARTS.length);
+}
+$('dbprev').onclick = function () { dbGo(-1); };
+$('dbnext').onclick = function () { dbGo(1); };
+(function () {
+  var sx = 0, sy = 0, c = $('dbcard');
+  c.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, false);
+  c.addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { dbGo(dx < 0 ? 1 : -1); }
+  }, false);
+})();
+function closeDb() { dbOn = false; dbReq++; dbSci = ''; dbSciName = ''; dbPickOpen = false; $('dbstat').className = ''; }
+setInterval(function () { if (dbOn && dbCfg()) { dbLoad(); } }, 60000);
+$('dbclose').onclick = closeDb;
+$('dbstat').onclick = function (e) { if (e.target === this) { closeDb(); } };
+// Tap the chart box (but not a tap-dot or the page dots) to open it.
+$('chartbox').onclick = function (e) {
+  var n = e.target, cl;
+  while (n && n !== this) {
+    cl = typeof n.className === 'string' ? ' ' + n.className + ' ' : '';
+    if (n.id === 'cdots' || cl.indexOf(' mk ') >= 0) { return; }
+    n = n.parentNode;
+  }
+  if (D) { openDb('chart', chartIdx); }
+};
+$('tiles').onclick = function (e) {
+  var n = e.target, i;
+  while (n && n !== this && !(n.getAttribute && n.getAttribute('data-i') !== null)) { n = n.parentNode; }
+  if (!D || !n || n === this) { return; }
+  i = parseInt(n.getAttribute('data-i'), 10);
+  if (i === 6) { openWx(); } else if (lastTiles[i]) { openDb('tile', i); }
+};
+
 /* ---------- sensor / loop ---------- */
 function aqi(v) {
   var b = [[30, 'Good', '#4fa36a'], [60, 'Satisfactory', '#9bc25a'], [90, 'Moderate', '#e0c14f'],
@@ -902,6 +1557,7 @@ function loadAll() {
     handleEvents(D.events);
     countBeep();
     moonAlert();
+    if (dbOn) { renderDb(); }
   }, function () { netFail++; paintListen(); });
 }
 
@@ -1081,7 +1737,7 @@ function renderWx() {
     }
     var b = D && D.extra ? D.extra.tempBands : null, best = null;
     if (b && b.length && D.extra.tempHours >= 24) { for (i = 0; i < b.length; i++) { if (!best || b[i].avg > best.avg) { best = b[i]; } } }
-    if (best) { h += '<div class="s" style="font-size:11.5px;margin-top:6px">Most bird activity so far: <b>' + best.lo + '–' + (best.lo + 4) + '°C</b> (' + best.avg + ' detections per hour)</div>'; }
+    if (best) { h += '<div class="s" style="font-size:11.5px;margin-top:6px">Most bird activity so far: <b>' + best.lo + '–' + (best.lo + 2) + '°C</b> (' + best.avg + ' detections per hour)</div>'; }
     h += '</div>';
   }
   var m = w ? w.moon : (D ? D.moon : null), sn = w ? w.sun : null;
@@ -1464,7 +2120,7 @@ window.bwTest = function (kind) {
 /* ---------- touch scrolling + auto-scroll ---------- */
 var scr = { rfacts: { touch: 0, hold: 0, end: false } };
 $('rfacts').addEventListener('touchstart', function () { scr.rfacts.touch = new Date().getTime(); }, false);
-var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1, wxcard: 1, nightlist: 1, nightchips: 1 };
+var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1, wxcard: 1, nightlist: 1, nightchips: 1, dbcard: 1, dbpick: 1 };
 document.addEventListener('touchmove', function (e) {
   var n = e.target;
   while (n && n !== document.body) { if (SCROLLABLE[n.id]) { return; } n = n.parentNode; }

@@ -424,6 +424,284 @@ try {
         exit;
     }
 
+    // Bird picker list for the data box window: top species by detections.
+    if ($action === 'species') {
+        $l = cached($cacheDir, 'species_list', 600, function () use ($db) {
+            $o = [];
+            foreach (rows($db, 'SELECT Sci_Name s, Com_Name n, COUNT(*) c FROM detections GROUP BY Sci_Name ORDER BY c DESC LIMIT 120') as $r) { $o[] = ['sci' => $r['s'], 'name' => $r['n'], 'c' => (int)$r['c']]; }
+            return $o;
+        });
+        echo json_encode(['status' => 'success', 'list' => $l]);
+        $db->close();
+        exit;
+    }
+
+    // Data box window: one metric over a date range plus the previous period of the same length. sci is only ever a bound parameter.
+    if ($action === 'detail') {
+        $m = (string)($_GET['m'] ?? '');
+        if (!in_array($m, ['hour', 'day', 'weekday', 'month', 'spday', 'conf', 'heat', 'typical', 'disc', 'top', 'dark', 'ncal', 'sens', 'tband', 'rare', 'reg'], true)) {
+            echo json_encode(['status' => 'error', 'message' => 'unknown metric']);
+            exit;
+        }
+        $nn = ['today' => 1, '7' => 7, '30' => 30, '90' => 90, 'all' => 0];
+        $rr = (string)($_GET['r'] ?? '30');
+        if (!isset($nn[$rr])) { $rr = '30'; }
+        $sci = (string)($_GET['sci'] ?? '');
+        $out = cached($cacheDir, 'dt_' . md5($m . '|' . $rr . '|' . $sci . '|' . date('Y-m-d')), 60, function () use ($db, $m, $rr, $nn, $sci) {
+            $now = time();
+            $n = $nn[$rr];
+            $to = date('Y-m-d', $now);
+            $first = (string)one($db, 'SELECT MIN(Date) FROM detections');
+            $from = $n ? date('Y-m-d', $now - ($n - 1) * 86400) : ($first !== '' ? $first : $to);
+            $span = (int)round((strtotime($to) - strtotime($from)) / 86400) + 1;
+            $wh = ' WHERE Date >= ? AND Date <= ?' . ($sci !== '' ? ' AND Sci_Name = ?' : '');
+            $bind = function ($a, $b) use ($sci) { $p = [$a, $b]; if ($sci !== '') { $p[] = $sci; } return $p; };
+            $sp = ($m === 'spday' || $m === 'month' || $m === 'disc');
+            $tot = function ($a, $b) use ($db, $wh, $bind, $sp) {
+                return (int)one($db, 'SELECT COUNT(' . ($sp ? 'DISTINCT Sci_Name' : '*') . ') FROM detections' . $wh, $bind($a, $b));
+            };
+            $ser = function ($a, $b) use ($db, $m, $wh, $bind, $span) {
+                $p = $bind($a, $b);
+                if ($m === 'hour') {
+                    $v = array_fill(0, 24, 0);
+                    foreach (rows($db, 'SELECT CAST(substr(Time,1,2) AS INTEGER) h, COUNT(*) c FROM detections' . $wh . ' GROUP BY h', $p) as $r) {
+                        if ($r['h'] >= 0 && $r['h'] < 24) { $v[(int)$r['h']] = (int)$r['c']; }
+                    }
+                    return ['v' => $v];
+                }
+                if ($m === 'day' || $m === 'spday' || $m === 'month') {
+                    $mon = $span > 92 || $m === 'month';   // long spans are grouped by month
+                    $g = $mon ? 'substr(Date,1,7)' : 'Date';
+                    $agg = $m === 'day' ? 'COUNT(*)' : 'COUNT(DISTINCT Sci_Name)';
+                    $map = [];
+                    foreach (rows($db, "SELECT $g k, $agg c FROM detections" . $wh . ' GROUP BY k', $p) as $r) { $map[$r['k']] = (int)$r['c']; }
+                    $keys = [];
+                    if ($mon) {
+                        $t = strtotime(substr($a, 0, 7) . '-01');
+                        while (date('Y-m', $t) <= substr($b, 0, 7)) { $keys[] = date('Y-m', $t); $t = strtotime('+1 month', $t); }
+                    } else {
+                        $t = strtotime($a);
+                        while ($t <= strtotime($b)) { $keys[] = date('Y-m-d', $t); $t = strtotime('+1 day', $t); }
+                    }
+                    $v = [];
+                    foreach ($keys as $k) { $v[] = $map[$k] ?? 0; }
+                    return ['v' => $v, 'labels' => $keys];
+                }
+                if ($m === 'weekday') {
+                    $v = array_fill(0, 7, 0);
+                    foreach (rows($db, "SELECT CAST(strftime('%w', Date) AS INTEGER) w, COUNT(*) c, COUNT(DISTINCT Date) d FROM detections" . $wh . ' GROUP BY w', $p) as $r) {
+                        $v[((int)$r['w'] + 6) % 7] = $r['d'] > 0 ? (int)round($r['c'] / $r['d']) : 0;
+                    }
+                    return ['v' => $v];
+                }
+                if ($m === 'conf') {
+                    $v = array_fill(0, 7, 0);
+                    foreach (rows($db, 'SELECT CAST((Confidence - 0.65) * 20 AS INTEGER) b, COUNT(*) c FROM detections' . $wh . ' AND Confidence >= 0.65 GROUP BY b', $p) as $r) {
+                        $v[min(6, max(0, (int)$r['b']))] += (int)$r['c'];
+                    }
+                    return ['v' => $v];
+                }
+                if ($m === 'heat') {
+                    $grid = [];
+                    for ($w = 0; $w < 7; $w++) { $grid[] = array_fill(0, 24, 0); }
+                    foreach (rows($db, "SELECT CAST(strftime('%w', Date) AS INTEGER) w, CAST(substr(Time,1,2) AS INTEGER) h, COUNT(*) c FROM detections" . $wh . ' GROUP BY w, h', $p) as $r) {
+                        if ($r['h'] >= 0 && $r['h'] < 24) { $grid[((int)$r['w'] + 6) % 7][(int)$r['h']] = (int)$r['c']; }
+                    }
+                    return ['v' => [], 'grid' => $grid];
+                }
+                if ($m === 'typical') {   // average per hour over the range, today left out
+                    $v = array_fill(0, 24, 0);
+                    $e = date('Y-m-d', strtotime($b . ' -1 day'));
+                    if ($a <= $e) {
+                        foreach (rows($db, 'SELECT CAST(substr(Time,1,2) AS INTEGER) h, COUNT(*) c FROM detections' . $wh . ' GROUP BY h', $bind($a, $e)) as $r) {
+                            if ($r['h'] >= 0 && $r['h'] < 24) { $v[(int)$r['h']] = (int)$r['c']; }
+                        }
+                        $days = max(1, (int)one($db, 'SELECT COUNT(DISTINCT Date) FROM detections' . $wh, $bind($a, $e)));
+                        foreach ($v as $h => $c) { $v[$h] = round($c / $days, 1); }
+                    }
+                    return ['v' => $v];
+                }
+                // disc: species discovered so far, by month, all time
+                $v = [];
+                $keys = [];
+                $cum = 0;
+                foreach (rows($db, 'SELECT substr(f,1,7) m, COUNT(*) c FROM (SELECT Sci_Name, MIN(Date) f FROM detections GROUP BY Sci_Name) GROUP BY m ORDER BY m') as $r) {
+                    $cum += (int)$r['c'];
+                    $keys[] = $r['m'];
+                    $v[] = $cum;
+                }
+                return ['v' => $v, 'labels' => $keys];
+            };
+            $base = ['m' => $m, 'r' => $rr, 'from' => $from, 'to' => $to];
+            $nd = "CASE WHEN Time < '04:30:00' THEN date(Date, '-1 day') ELSE Date END";
+            $night = " WHERE (Time >= '21:00:00' OR Time < '04:30:00') AND Date >= ? AND Date <= ?";
+            if ($m === 'top') {
+                $l = [];
+                foreach (rows($db, 'SELECT Com_Name n, COUNT(*) c FROM detections' . $wh . ' GROUP BY Sci_Name ORDER BY c DESC LIMIT 10', $bind($from, $to)) as $r) { $l[] = ['name' => $r['n'], 'c' => (int)$r['c']]; }
+                return $base + ['list' => $l, 'total' => $tot($from, $to)];
+            }
+            if ($m === 'rare') {   // species heard in the range, fewest detections ever first
+                $l = [];
+                foreach (rows($db, 'SELECT d.Com_Name n, COUNT(*) c, t.tot tot FROM detections d JOIN (SELECT Sci_Name s, COUNT(*) tot FROM detections GROUP BY Sci_Name) t ON t.s = d.Sci_Name WHERE d.Date >= ? AND d.Date <= ? GROUP BY d.Sci_Name ORDER BY t.tot ASC, c DESC LIMIT 10', [$from, $to]) as $r) {
+                    $l[] = ['name' => $r['n'], 'c' => (int)$r['c'], 'tot' => (int)$r['tot']];
+                }
+                return $base + ['list' => $l];
+            }
+            if ($m === 'reg') {   // species heard on the most days of the range
+                $l = [];
+                foreach (rows($db, 'SELECT Com_Name n, COUNT(DISTINCT Date) dd, COUNT(*) c FROM detections' . $wh . ' GROUP BY Sci_Name ORDER BY dd DESC, c DESC LIMIT 12', $bind($from, $to)) as $r) {
+                    $l[] = ['name' => $r['n'], 'dd' => (int)$r['dd'], 'c' => (int)$r['c']];
+                }
+                return $base + ['list' => $l, 'span' => $span];
+            }
+            if ($m === 'dark') {
+                $l = [];
+                foreach (rows($db, "SELECT Com_Name n, COUNT(*) c, COUNT(DISTINCT $nd) k FROM detections$night GROUP BY Sci_Name ORDER BY c DESC LIMIT 10", [$from, $to]) as $r) {
+                    $l[] = ['name' => $r['n'], 'c' => (int)$r['c'], 'nights' => (int)$r['k']];
+                }
+                return $base + ['list' => $l, 'total' => (int)one($db, "SELECT COUNT(*) FROM detections$night", [$from, $to]), 'nights' => (int)one($db, "SELECT COUNT(DISTINCT $nd) FROM detections$night", [$from, $to])];
+            }
+            if ($m === 'ncal') {
+                $days = [];
+                for ($t = strtotime($from); $t <= strtotime($to); $t = strtotime('+1 day', $t)) { $days[date('Y-m-d', $t)] = count($days); }
+                $g = [];
+                foreach (rows($db, "SELECT Com_Name n, $nd nd, COUNT(*) c FROM detections$night GROUP BY Sci_Name, nd", [$from, $to]) as $r) {
+                    if (!isset($days[$r['nd']])) { continue; }
+                    if (!isset($g[$r['n']])) { $g[$r['n']] = ['name' => $r['n'], 'v' => array_fill(0, count($days), 0), 'sum' => 0]; }
+                    $g[$r['n']]['v'][$days[$r['nd']]] = (int)$r['c'];
+                    $g[$r['n']]['sum'] += (int)$r['c'];
+                }
+                usort($g, function ($a, $b) { return $b['sum'] - $a['sum']; });
+                return $base + ['grid' => array_slice($g, 0, 5), 'days' => array_keys($days)];
+            }
+            if ($m === 'sens' || $m === 'tband') {
+                $sf = __DIR__ . '/sensor.db';
+                if (!is_file($sf)) { return $base + ['pts' => [], 'bands' => [], 'hours' => 0]; }
+                $sdb = new SQLite3($sf, SQLITE3_OPEN_READONLY);
+                $smin = (int)$sdb->querySingle('SELECT MIN(ts) FROM readings');
+                if ($rr === 'all' && $smin) { $from = date('Y-m-d', $smin); $base['from'] = $from; }
+                $t0 = strtotime($from);
+                if ($m === 'sens') {
+                    $hourly = ($rr === 'today');
+                    $g = $hourly ? "strftime('%H', ts, 'unixepoch', 'localtime')" : "strftime('%Y-%m-%d', ts, 'unixepoch', 'localtime')";
+                    $map = [];
+                    $q = $sdb->query("SELECT $g k, AVG(temp) t, AVG(hum) u, AVG(pm25) p, MIN(temp) tn, MAX(temp) tx FROM readings WHERE ts >= $t0 GROUP BY k");
+                    while ($r = $q->fetchArray(SQLITE3_ASSOC)) { $map[$r['k']] = $r; }
+                    $keys = [];
+                    if ($hourly) { for ($i = 0; $i < 24; $i++) { $keys[] = sprintf('%02d', $i); } }
+                    else { for ($t = $t0; $t <= strtotime($to); $t = strtotime('+1 day', $t)) { $keys[] = date('Y-m-d', $t); } }
+                    $pts = [];
+                    $rd = function ($v, $d) { return $v === null ? null : round($v, $d); };
+                    foreach ($keys as $k) {
+                        $r = $map[$k] ?? null;
+                        $pts[] = ['l' => $k, 't' => $r ? $rd($r['t'], 1) : null, 'u' => $r ? $rd($r['u'], 0) : null, 'p' => $r ? $rd($r['p'], 0) : null,
+                                  'tn' => $r ? $rd($r['tn'], 1) : null, 'tx' => $r ? $rd($r['tx'], 1) : null];
+                    }
+                    $sdb->close();
+                    return $base + ['hourly' => $hourly, 'pts' => $pts];
+                }
+                // tband: average detections per hour in each 2 C temperature band
+                $th = [];
+                $q = $sdb->query("SELECT strftime('%Y-%m-%d', ts, 'unixepoch', 'localtime') d, strftime('%H', ts, 'unixepoch', 'localtime') h, AVG(temp) t FROM readings WHERE ts >= $t0 GROUP BY d, h");
+                while ($r = $q->fetchArray(SQLITE3_ASSOC)) { $th[] = $r; }
+                $sdb->close();
+                $cnt = [];
+                foreach (rows($db, 'SELECT Date d, substr(Time,1,2) h, COUNT(*) c FROM detections WHERE Date >= ? AND Date <= ? GROUP BY Date, h', [$from, $to]) as $r) { $cnt[$r['d'] . $r['h']] = (int)$r['c']; }
+                $acc = [];
+                $hours = 0;
+                foreach ($th as $r) {
+                    if ($r['t'] === null) { continue; }
+                    $lo = (int)(floor($r['t'] / 2) * 2);
+                    $acc[$lo]['s'] = ($acc[$lo]['s'] ?? 0) + ($cnt[$r['d'] . $r['h']] ?? 0);
+                    $acc[$lo]['n'] = ($acc[$lo]['n'] ?? 0) + 1;
+                    $hours++;
+                }
+                ksort($acc);
+                $b = [];
+                foreach ($acc as $lo => $a) { $b[] = ['lo' => $lo, 'avg' => round($a['s'] / $a['n'], 1), 'n' => $a['n']]; }
+                return $base + ['bands' => $b, 'hours' => $hours];
+            }
+            $cur = $ser($from, $to);
+            $res = ['m' => $m, 'r' => $rr, 'from' => $from, 'to' => $to, 'v' => $cur['v'], 'total' => $tot($from, $to)];
+            if (isset($cur['labels'])) { $res['labels'] = $cur['labels']; }
+            if (isset($cur['grid'])) { $res['grid'] = $cur['grid']; }
+            if ($n && $m !== 'disc' && $m !== 'month' && $m !== 'typical') {
+                $pf = date('Y-m-d', $now - (2 * $n - 1) * 86400);
+                $pt = date('Y-m-d', $now - $n * 86400);
+                $res['pfrom'] = $pf;
+                $res['pto'] = $pt;
+                $res['prevTotal'] = $tot($pf, $pt);
+                if ($m !== 'heat') { $pv = $ser($pf, $pt); $res['prev'] = $pv['v']; }
+            }
+            return $res;
+        });
+        echo json_encode(['status' => 'success'] + $out);
+        $db->close();
+        exit;
+    }
+
+    // Dawn chorus window: first bird of each day vs sunrise, who sings first, and when the chorus peaks relative to sunrise.
+    if ($action === 'dawn') {
+        $nn = ['7' => 7, '30' => 30, '90' => 90, 'all' => 0];
+        $rr = (string)($_GET['r'] ?? '30');
+        if (!isset($nn[$rr])) { $rr = '30'; }
+        $out = cached($cacheDir, 'dw_' . md5($rr . '|' . date('Y-m-d')), 120, function () use ($db, $nn, $rr) {
+            $now = time();
+            $n = $nn[$rr];
+            $to = date('Y-m-d', $now);
+            $fd = (string)one($db, 'SELECT MIN(Date) FROM detections');
+            $from = $n ? date('Y-m-d', $now - ($n - 1) * 86400) : ($fd !== '' ? $fd : $to);
+            $days = [];
+            for ($t = strtotime($from); $t <= strtotime($to); $t = strtotime('+1 day', $t)) {
+                $s = sun_minutes($t + 43200);
+                $days[date('Y-m-d', $t)] = ['d' => date('Y-m-d', $t), 'f' => null, 's' => $s[0], 'n' => null, 't' => null];
+            }
+            $who = [];
+            foreach (rows($db, "SELECT Date d, MIN(Time) f, Com_Name n FROM detections WHERE Date >= ? AND Date <= ? AND Time >= '04:00:00' GROUP BY Date", [$from, $to]) as $r) {
+                if (!isset($days[$r['d']])) { continue; }
+                $days[$r['d']]['f'] = (int)substr($r['f'], 0, 2) * 60 + (int)substr($r['f'], 3, 2);
+                $days[$r['d']]['t'] = substr($r['f'], 0, 5);
+                $days[$r['d']]['n'] = $r['n'];
+                $who[$r['n']] = ($who[$r['n']] ?? 0) + 1;
+            }
+            arsort($who);
+            $first = [];
+            foreach (array_slice($who, 0, 6, true) as $k => $c) { $first[] = ['name' => $k, 'c' => $c]; }
+            // Detections in 15-minute steps from 90 min before to 180 min after sunrise (18 bins).
+            $bins = array_fill(0, 18, 0);
+            foreach (rows($db, "SELECT Date d, (CAST(substr(Time,1,2) AS INTEGER) * 60 + CAST(substr(Time,4,2) AS INTEGER)) / 15 q, COUNT(*) c FROM detections WHERE Date >= ? AND Date <= ? AND Time >= '04:00:00' AND Time < '12:00:00' GROUP BY d, q", [$from, $to]) as $r) {
+                $s = $days[$r['d']]['s'] ?? null;
+                if ($s === null) { continue; }
+                $b = (int)floor(($r['q'] * 15 + 7.5 - $s + 90) / 15);
+                if ($b >= 0 && $b < 18) { $bins[$b] += (int)$r['c']; }
+            }
+            return ['m' => 'dawn', 'r' => $rr, 'from' => $from, 'to' => $to, 'days' => array_values($days), 'first' => $first, 'bins' => $bins];
+        });
+        echo json_encode(['status' => 'success'] + $out);
+        $db->close();
+        exit;
+    }
+
+    // Arrival order of the birds on one morning (04:00-12:00).
+    if ($action === 'dawnday') {
+        $d = (string)($_GET['d'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) {
+            echo json_encode(['status' => 'error', 'message' => 'bad date']);
+            exit;
+        }
+        $out = cached($cacheDir, 'dd_' . md5($d), $d === date('Y-m-d') ? 60 : 600, function () use ($db, $d) {
+            $s = sun_minutes(strtotime($d) + 43200);
+            $l = [];
+            foreach (rows($db, "SELECT Com_Name n, MIN(Time) t, COUNT(*) c FROM detections WHERE Date = ? AND Time >= '04:00:00' AND Time < '12:00:00' GROUP BY Sci_Name ORDER BY t LIMIT 14", [$d]) as $r) {
+                $l[] = ['n' => $r['n'], 't' => substr($r['t'], 0, 5), 'm' => (int)substr($r['t'], 0, 2) * 60 + (int)substr($r['t'], 3, 2), 'c' => (int)$r['c']];
+            }
+            return ['d' => $d, 's' => $s[0], 'list' => $l];
+        });
+        echo json_encode(['status' => 'success'] + $out);
+        $db->close();
+        exit;
+    }
+
     if ($action === 'weather') {
         $now = time();
         $today = date('Y-m-d', $now);
@@ -658,7 +936,7 @@ try {
             usort($g, function ($a, $b) { return $b['sum'] - $a['sum']; });
             $x['night'] = ['top' => $top, 'grid' => array_slice($g, 0, 5), 'days' => array_keys($days)];
 
-            // Detections per hour for each 4 C temperature band (own sensor log joined with detections).
+            // Detections per hour for each 2 C temperature band (own sensor log joined with detections).
             $bands = [];
             $hours = 0;
             if (is_file(__DIR__ . '/sensor.db')) {
@@ -675,7 +953,7 @@ try {
                     $acc = [];
                     foreach ($th as $r) {
                         if ($r['t'] === null) { continue; }
-                        $lo = (int)(floor($r['t'] / 4) * 4);
+                        $lo = (int)(floor($r['t'] / 2) * 2);
                         $acc[$lo]['s'] = ($acc[$lo]['s'] ?? 0) + ($cnt[$r['d'] . $r['h']] ?? 0);
                         $acc[$lo]['n'] = ($acc[$lo]['n'] ?? 0) + 1;
                         $hours++;
