@@ -64,6 +64,12 @@ sudo systemctl enable --now bird-dashboard
 
 `PHP_CLI_SERVER_WORKERS=3` stops a slow Wikipedia fetch from blocking page refreshes. Do not use port 8080 if BirdNET-Pi or other services already use it. Recordings are played from BirdNET-Pi's web server on port 80.
 
+## Location, bubbles and network
+
+- Set `LOCATION_NAME` in `config.php` to show a place name under the title.
+- Settings, **Every detection**: a bubble for each bird heard (up to 3 at a time; more than 3 in one update become one summary bubble). It checks every 20 seconds.
+- Raspberry Pi status and Restart work only for devices on the home network. From anywhere else the server refuses them and the Settings row is greyed out. The rest of the dashboard has no login.
+
 ## Phones
 
 On a phone (portrait, or any screen under 500 px tall) the page switches to one scrolling column: tiles two across, then the current bird, the new/returning lists and the chart. Windows open full-screen. The iPad layout is unchanged. Keep it on your home network: there is no login.

@@ -16,11 +16,14 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font
 #app{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;padding:8px 10px;transition:opacity 2s}
 body.dim #app{opacity:.45}
 #top{height:34px;display:flex;align-items:center;flex:none}
-#brand{font-family:Georgia,serif;font-size:20px;letter-spacing:3px;color:var(--acc);transition:color 1.5s;white-space:nowrap}
-#info{margin-left:16px;font-size:13px;color:var(--mut);white-space:nowrap}
+#bl{margin-right:0}
+#loc{font-size:9.5px;line-height:11px;letter-spacing:2.2px;text-transform:uppercase;color:var(--mut);margin-top:1px;white-space:nowrap}
+#loc:empty{display:none}
+#brand{line-height:20px;font-family:Georgia,serif;font-size:20px;letter-spacing:2.5px;color:var(--acc);transition:color 1.5s;white-space:nowrap}
+#info{margin-left:12px;font-size:13px;color:var(--mut);white-space:nowrap}
 #info b{color:var(--txt);font-weight:600}
 #sp{flex:1}
-#sensor{font-size:11.5px;color:var(--mut);margin-right:12px;white-space:nowrap}
+#sensor{font-size:11.5px;color:var(--mut);margin-right:8px;white-space:nowrap}
 #sensor b{color:var(--txt);font-weight:600}
 #sensor span{margin-left:10px}
 #blisten{display:inline-block;font-size:11px;border:1px solid #8a8a8a;color:#8a8a8a;border-radius:12px;padding:3px 10px 3px 8px;white-space:nowrap}
@@ -41,7 +44,7 @@ body.dim #app{opacity:.45}
 #top>*{flex:none}#top #info{flex:0 1 auto}
 #tiles{display:flex;flex:none;height:62px;margin:2px 0 8px}
 .tile{flex:1;min-width:0;background:var(--card);border-radius:10px;padding:7px 9px;margin-right:6px;transition:background-color 1.5s}
-.tile:last-child{margin-right:0}
+.tile.last{margin-right:0}
 .tl{font-size:9.5px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tv{font-size:22px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--acc);transition:color 1.5s}
 .tv.t{font-size:14px;line-height:1.6}
@@ -161,6 +164,8 @@ body.dim #app{opacity:.45}
 .srow>span{flex:1}
 .srow small{display:block;font-size:11px;color:var(--mut);margin-top:2px}
 .srow.tap{cursor:pointer}
+.srow.off{opacity:.45;cursor:default}
+#tmore{display:none}
 .sw{width:54px;height:30px;border-radius:15px;background:var(--line);border:0;position:relative;flex:none;cursor:pointer;-webkit-appearance:none;padding:0}
 .sw:after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#fff}
 .sw.on{background:var(--acc)}
@@ -327,15 +332,19 @@ html,body{height:auto;overflow:auto;overflow-x:hidden}
 #app{position:static;display:block;padding:8px}
 #top{height:auto;flex-wrap:wrap;padding-bottom:4px}
 #top>*{order:4}
-#top #brand{order:1;font-size:18px;letter-spacing:2px;margin-right:auto}
+#top{justify-content:center;text-align:center}
+#top #bl{order:1;flex:1 1 100%;margin:0}
+#top #brand{font-size:18px;letter-spacing:2px}
 #top #info{order:2;flex:1 1 100%;margin:4px 0 0;white-space:normal}
 #top #sensor{order:3;flex:1 1 100%;margin:4px 0 2px;white-space:normal}
 #sp{display:none}
-.hbtn{font-size:12px;padding:7px 12px;margin:4px 6px 0 0}
-#blisten{margin-top:4px;font-size:12px;padding:6px 11px 6px 9px}
-#tiles{height:auto;flex-wrap:wrap;margin:6px 0 4px}
-.tile{flex:0 0 calc(50% - 3px);height:62px;margin:0 6px 6px 0}
-.tile:nth-child(even){margin-right:0}
+.hbtn{font-size:12px;padding:7px 12px;margin:4px 3px 0}
+#blisten{margin:4px 3px 0;font-size:12px;padding:6px 11px 6px 9px}
+#tiles{height:auto;flex-wrap:wrap;margin:0 -6px 2px 0}
+.tile{flex:0 0 calc(50% - 6.5px);height:62px;margin:0 6px 6px 0}
+.tile.last{margin-right:6px}
+#tiles:not(.open) .tile.more{display:none}
+#tmore{display:block;flex:0 0 calc(100% - 6px);margin:0 6px 6px 0;padding:9px;font-size:13px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:10px;-webkit-appearance:none;cursor:pointer}
 #main{display:block}
 #hero{width:auto;margin:0 0 8px;display:block}
 #hphoto{height:62vw;min-height:220px}
@@ -393,9 +402,7 @@ html,body{height:auto;overflow:auto;overflow-x:hidden}
 @media (min-width:701px) and (max-height:500px){
 #hphoto{height:55vh}
 #rphoto{height:50vh}
-.tile{flex:0 0 calc(25% - 4.5px)}
-.tile:nth-child(even){margin-right:6px}
-.tile:nth-child(4n){margin-right:0}
+.tile{flex:0 0 calc(25% - 6.5px)}
 #dbcard,#nightcard,#wxcard,#setcard,#picard{padding-left:24px;padding-right:24px}
 .rl{height:150px}
 }
@@ -404,7 +411,7 @@ html,body{height:auto;overflow:auto;overflow-x:hidden}
 <body>
 <div id="app">
   <div id="top">
-    <div id="brand">BIRD WEATHER</div><div id="info"></div><div id="sp"></div>
+    <div id="bl"><div id="brand">BIRD WEATHER</div><div id="loc"></div></div><div id="info"></div><div id="sp"></div>
     <div id="sensor"></div>
     <button id="brefresh" class="hbtn" title="Refresh page">&#8635;</button><button id="ball" class="hbtn">All birds</button><button id="bset" class="hbtn">Settings<i id="bsetdot"></i></button><button id="bnight" class="hbtn">Night</button><span id="blisten"><i></i><b>Checking…</b></span>
   </div>
@@ -458,6 +465,7 @@ html,body{height:auto;overflow:auto;overflow-x:hidden}
 </div>
 <div id="setstat"><div id="setcard"><button id="setclose">&#10005;</button><div id="sethead">Settings</div>
   <div class="srow"><span>Alerts<small>Bubble for new, returning, rare and first-of-season birds</small></span><button id="balert" class="sw"></button></div>
+  <div class="srow"><span>Every detection<small>Bubble for each bird heard, up to 3 at a time</small></span><button id="bevery" class="sw"></button></div>
   <div class="srow"><span>Alert sound<small>Chime with each bubble</small></span><button id="bsound" class="sw"></button></div>
   <div class="srow"><span>Detection beep<small>Short beep when new detections arrive</small></span><button id="bbeep" class="sw"></button></div>
   <div class="srow"><span>Moon alert<small>Bubble on new moon and full moon days</small></span><button id="bmoon" class="sw"></button></div>
@@ -691,15 +699,17 @@ function renderTiles() {
   lastTiles = tiles;
   for (var i = 0; i < tiles.length; i++) {
     var x = tiles[i];
-    h += '<div class="tile" data-i="' + i + '"><div class="tl">' + esc(x[0]) + '</div><div class="tv' + (x[3] ? ' t' : '') + '">' + esc(x[1]) +
+    h += '<div class="tile' + (i === 2 || i === 4 || i === 6 || i === 7 ? ' more' : '') + (i === 7 ? ' last' : '') + '" data-i="' + i + '"><div class="tl">' + esc(x[0]) + '</div><div class="tv' + (x[3] ? ' t' : '') + '">' + esc(x[1]) +
       '</div><div class="ts">' + esc(x[2]) + '</div></div>';
   }
-  $('tiles').innerHTML = h;
+  var op = $('tiles').className.indexOf('open') >= 0;
+  $('tiles').innerHTML = h + '<button id="tmore">' + (op ? 'Fewer' : 'More') + '</button>';
+  $('tmore').onclick = function () { var t = $('tiles'), o = t.className.indexOf('open') < 0; t.className = o ? 'open' : ''; this.textContent = o ? 'Fewer' : 'More'; };
 }
 function tick() {
   var d = new Date();
   var s = '<b>' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + '</b> &middot; <b>' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</b>';
-  if (D) { s += ' &middot; ' + MOON[D.moon.idx] + ' ' + D.moon.name + ' &middot; ' + D.season; }
+  if (D) { s += ' &middot; ' + MOON[D.moon.idx] + ' ' + D.moon.name; $('loc').textContent = (D.location ? D.location + ' · ' : '') + D.season; }
   $('info').innerHTML = s;
 }
 
@@ -1937,7 +1947,8 @@ function loadAll() {
     renderHero();
     renderRotator();
     showChart(chartIdx);
-    handleEvents(D.events);
+    handleEvents(D.events, D.recent);
+    applyLan();
     countBeep();
     moonAlert();
     if (dbOn) { renderDb(); }
@@ -2308,6 +2319,7 @@ function loadPi(full) {
     if (j.status !== 'success') { piFails++; paintListen(); return; }
     piFails = 0;
     piData = j;
+    if (j.lan === false) { paintListen(); return; }
     if (full) { piFull = now; renderPi(j); }
     paintListen();
   }, function () { piBusy = false; piFails++; if (piOn) { $('pisum').textContent = 'Could not read Pi status.'; } paintListen(); });
@@ -2351,7 +2363,14 @@ function restartUI(step) {
     $('pirbtn').onclick = function () { restartUI(1); };
   }
 }
-$('bpi').onclick = function () { closeSet(); piOn = true; $('pistat').className = 'on'; restartUI(0); loadPi(true); };
+// Visitors from outside the home network: Pi status is disabled (the server also refuses it).
+function applyLan() {
+  var off = D && D.lan === false, b = $('bpi');
+  b.className = 'srow tap' + (off ? ' off' : '');
+  b.getElementsByTagName('small')[0].textContent = off ? 'Home network only' : 'Temperature, memory, Wi-Fi, restart';
+  if (off) { $('bsetdot').style.display = 'none'; }
+}
+$('bpi').onclick = function () { if (D && D.lan === false) { return; } closeSet(); piOn = true; $('pistat').className = 'on'; restartUI(0); loadPi(true); };
 function closePi() { piOn = false; $('pistat').className = ''; }
 $('piclose').onclick = closePi;
 $('pistat').onclick = function (e) { if (e.target === this) { closePi(); } };
@@ -2379,7 +2398,7 @@ document.addEventListener('touchstart', unlockAudio, false);
 document.addEventListener('click', unlockAudio, false);
 var EV_ORDER = ['rare', 'new', 'return', 'season'];
 var EV_LABEL = { rare: 'Rare visitor', 'new': 'New species', 'return': 'Returning', season: 'Season’s first' };
-var EV_NOTES = { rare: [784, 1047, 1319], 'new': [523, 659, 784], 'return': [440, 659], season: [659, 988] };
+var EV_NOTES = { heard: [880], rare: [784, 1047, 1319], 'new': [523, 659, 784], 'return': [440, 659], season: [659, 988] };
 function topKind(kinds) {
   for (var i = 0; i < EV_ORDER.length; i++) { if (kinds.indexOf(EV_ORDER[i]) >= 0) { return EV_ORDER[i]; } }
   return 'new';
@@ -2400,9 +2419,10 @@ function chime(kind) {
     o.stop(s + 0.6);
   }
 }
-function showBubble(ev) {
-  var k = topKind(ev.kinds), labels = [], i;
+function showBubble(ev, quiet) {
+  var k = ev.kinds.length ? topKind(ev.kinds) : 'heard', labels = [], i;
   for (i = 0; i < ev.kinds.length; i++) { labels.push(EV_LABEL[ev.kinds[i]]); }
+  if (!labels.length) { labels.push('Heard now'); }
   var box = $('bubbles'), el = document.createElement('div');
   el.className = 'bub ' + k;
   el.innerHTML = '<div class="bk">' + esc(labels.join(' · ')) + '</div><div class="bn">' + esc(ev.name) + '</div>' +
@@ -2418,19 +2438,44 @@ function showBubble(ev) {
   box.appendChild(el);
   while (box.children.length > 3) { box.removeChild(box.firstChild); }
   setTimeout(kill, 9000);
-  chime(k);
+  if (!quiet) { chime(k); }
 }
-function handleEvents(list) {
+function showMerged(list) {
+  var box = $('bubbles'), el = document.createElement('div'), nm = [], i;
+  for (i = 0; i < 3; i++) { nm.push(list[i].name); }
+  el.className = 'bub heard';
+  el.innerHTML = '<div class="bk">Heard now</div><div class="bn">' + list.length + ' birds heard</div><div class="bm">' + esc(nm.join(', ')) + ' and more</div><u>&times;</u>';
+  var kill = function () { if (el.parentNode) { el.parentNode.removeChild(el); } };
+  el.onclick = kill;
+  box.appendChild(el);
+  while (box.children.length > 3) { box.removeChild(box.firstChild); }
+  setTimeout(kill, 9000);
+  chime('heard');
+}
+function handleEvents(list, recent) {
   if (!list) { return; }
+  var wasFirst = evFirst;
   for (var i = list.length - 1; i >= 0; i--) {
     var ev = list[i];
     if (seenEv[ev.key]) { continue; }
     seenEv[ev.key] = 1;
     if (!evFirst && alertsOn) { showBubble(ev); }
   }
+  // Plain birds (no special tag): one bubble each; more than 3 new ones in a poll become one summary bubble.
+  var fresh = [];
+  for (i = (recent || []).length - 1; i >= 0; i--) {
+    if (seenEv[recent[i].key]) { continue; }
+    seenEv[recent[i].key] = 1;
+    fresh.push(recent[i]);
+  }
+  if (!wasFirst && alertsOn && everyOn && fresh.length) {
+    if (fresh.length > 3) { showMerged(fresh); }
+    else { for (i = 0; i < fresh.length; i++) { showBubble(fresh[i], i > 0); } }
+  }
   evFirst = false;
 }
 function alertUI() {
+  $('bevery').className = 'sw' + (everyOn ? ' on' : '') + (alertsOn ? '' : ' off');
   $('balert').className = 'sw' + (alertsOn ? ' on' : '');
   $('bsound').className = 'sw' + (soundOn ? ' on' : '') + (alertsOn ? '' : ' off');
   $('bbeep').className = 'sw' + (beepOn ? ' on' : '');
@@ -2443,7 +2488,7 @@ function closeSet() { $('setstat').className = ''; }
 $('setclose').onclick = closeSet;
 $('setstat').onclick = function (e) { if (e.target === this) { closeSet(); } };
 // Detection beep: n short beeps (max 3) when the day's detection count has grown since the last poll.
-var beepOn = lsGet('bw_beep', false), moonOn = lsGet('bw_moon', true), lastCount = null;
+var everyOn = lsGet('bw_every', false), beepOn = lsGet('bw_beep', false), moonOn = lsGet('bw_moon', true), lastCount = null;
 function beep(n) {
   if (!beepOn || !actx || actx.state !== 'running') { return; }
   for (var i = 0; i < n; i++) {
@@ -2485,6 +2530,7 @@ $('bbeep').onclick = function () {
   beepOn = !beepOn; lsSet('bw_beep', beepOn); alertUI();
   if (beepOn) { unlockAudio(); setTimeout(function () { beep(1); }, 150); }
 };
+$('bevery').onclick = function () { everyOn = !everyOn; lsSet('bw_every', everyOn); alertUI(); };
 $('bmoon').onclick = function () { moonOn = !moonOn; lsSet('bw_moon', moonOn); alertUI(); };
 $('balert').onclick = function () {
   alertsOn = !alertsOn; lsSet('bw_alerts', alertsOn); alertUI();
@@ -2506,6 +2552,13 @@ var scr = { rfacts: { touch: 0, hold: 0, end: false } };
 $('rfacts').addEventListener('touchstart', function () { scr.rfacts.touch = new Date().getTime(); }, false);
 var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1, wxcard: 1, nightlist: 1, nightchips: 1, dbcard: 1, dbpick: 1, dblife: 1 };
 var PHONE = window.matchMedia ? window.matchMedia('(max-width:700px),(max-height:500px)') : { matches: false };
+function placeTiles() {
+  var t = $('tiles'), m = $('main');
+  if (PHONE.matches) { if (t.parentNode !== m) { m.insertBefore(t, $('right')); } }
+  else if (t.parentNode === m) { $('app').insertBefore(t, m); }
+}
+placeTiles();
+if (PHONE.addListener) { PHONE.addListener(placeTiles); }
 document.addEventListener('touchmove', function (e) {
   var n = e.target;
   if (PHONE.matches) { return; }   // phones scroll the whole page

@@ -7,6 +7,15 @@ const UA ='BirdWeather/1.0 (personal BirdNET-Pi photo frame; low volume, cached)
 $cacheDir = __DIR__ . '/cache';
 if (!is_dir($cacheDir)) { @mkdir($cacheDir, 0775); }
 
+// True only for a request that came straight from a private/loopback address. A tunnel or proxy on this Pi connects from 127.0.0.1 but adds forwarding headers, so those count as "not home network".
+function is_lan() {
+    foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_FORWARDED', 'HTTP_TRUE_CLIENT_IP', 'HTTP_X_FORWARDED_HOST'] as $h) {
+        if (!empty($_SERVER[$h])) { return false; }
+    }
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    return $ip !== '' && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+}
+
 function slug($s) { return preg_replace('/[^A-Za-z0-9_-]/', '_', $s); }
 
 function local_tz($dir) {
@@ -193,7 +202,18 @@ try {
 
     // Raspberry Pi health for the status window. Read-only: /proc, /sys, vcgencmd, ps, systemctl is-active (fixed commands, no user input).
     if ($action === 'pi') {
-        $o = ['status' => 'success'];
+        if (!is_lan()) {   // visitors from outside: only the listening pill data, no hardware details
+            $svc = [];
+            foreach (['birdnet_recording' => 'Recording', 'birdnet_analysis' => 'Analysis'] as $u => $label) {
+                $svc[] = ['name' => $label, 'ok' => trim((string)shell_exec('systemctl is-active ' . $u . ' 2>/dev/null')) === 'active'];
+            }
+            $newest = 0;
+            foreach (glob(dirname(DB_FILE, 3) . '/BirdSongs/StreamData/*.wav') ?: [] as $w) { $newest = max($newest, (int)@filemtime($w)); }
+            echo json_encode(['status' => 'success', 'lan' => false, 'services' => $svc, 'listenAge' => $newest ? max(0, time() - $newest) : null,
+                              'temp' => null, 'throttled' => null, 'mem' => ['total' => 0, 'avail' => 0, 'swapTotal' => 0, 'swapFree' => 0]]);
+            exit;
+        }
+        $o = ['status' => 'success', 'lan' => true];
         $t = @file_get_contents('/sys/class/thermal/thermal_zone0/temp');
         $o['temp'] = $t !== false ? round((int)$t / 1000, 1) : null;
         $mi = [];
@@ -239,6 +259,11 @@ try {
 
     // Restart the Pi. POST only, with a custom header so a web page on another site cannot trigger it.
     if ($action === 'reboot') {
+        if (!is_lan()) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'message' => 'home network only']);
+            exit;
+        }
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'bw') {
             http_response_code(403);
             echo json_encode(['status' => 'error', 'message' => 'POST with X-Requested-With: bw required']);
@@ -1055,6 +1080,17 @@ try {
             if (count($events) >= 8) { break; }
         }
 
+        // Every detection of the last 15 min (for the optional "every detection" bubbles).
+        $recent = [];
+        foreach (rows($db, 'SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name FROM detections WHERE Date >= ? ORDER BY Date DESC, Time DESC LIMIT 40',
+                      [date('Y-m-d', $now - 900)]) as $r) {
+            if ($now - strtotime($r['Date'] . ' ' . $r['Time']) > 900) { continue; }
+            $recent[] = ['key' => $r['Date'] . $r['Time'] . $r['Sci_Name'], 'name' => $r['Com_Name'], 'sci' => $r['Sci_Name'],
+                         'time' => substr($r['Time'], 0, 5), 'conf' => (float)$r['Confidence'], 'kinds' => [],
+                         'File_Name' => $r['File_Name'], 'Date' => $r['Date'], 'Time' => $r['Time'], 'Com_Name' => $r['Com_Name'], 'Confidence' => (float)$r['Confidence']];
+            if (count($recent) >= 12) { break; }
+        }
+
         // Extra chart data (10 min cache): typical day, weekday rhythm, 7-day heatmap, species per day, confidence spread, discovery, temperature bands.
         $extra = cached($cacheDir, 'extra_' . $today, 600, function () use ($db, $now, $today) {
             $x = [];
@@ -1153,6 +1189,9 @@ try {
             'status' => 'success',
             'extra' => $extra,
             'events' => $events,
+            'recent' => $recent,
+            'location' => defined('LOCATION_NAME') ? LOCATION_NAME : '',
+            'lan' => is_lan(),
             'now' => date('Y-m-d H:i:s', $now),
             'season' => $seasonName,
             'totals' => ['detections' => $totalDet, 'species' => $totalSp],

@@ -11,3 +11,6 @@ define('SENSOR_URL', 'http://192.168.0.2/getdata');
 // Your location, used for sunrise/sunset and the dawn chorus chart.
 define('LAT', 28.6139);
 define('LON', 77.2090);
+
+// Optional place name shown under the title (e.g. 'Town, Country'). Leave empty to hide it.
+define('LOCATION_NAME', '');
