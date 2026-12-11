@@ -321,6 +321,84 @@ body.dim #app{opacity:.45}
 #dbnav{position:absolute;top:10px;right:56px}
 #dbnav button{font-size:15px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:14px;width:34px;height:30px;margin-left:6px;cursor:pointer;-webkit-appearance:none}
 #dbpos{font-size:12px;color:var(--mut);margin-right:4px}
+/* ---- phones: portrait up to 700 px wide, or any screen under 500 px tall (phone on its side). One scrolling column; the iPad layout above is untouched. ---- */
+@media (max-width:700px),(max-height:500px){
+html,body{height:auto;overflow:auto;overflow-x:hidden}
+#app{position:static;display:block;padding:8px}
+#top{height:auto;flex-wrap:wrap;padding-bottom:4px}
+#top>*{order:4}
+#top #brand{order:1;font-size:18px;letter-spacing:2px;margin-right:auto}
+#top #info{order:2;flex:1 1 100%;margin:4px 0 0;white-space:normal}
+#top #sensor{order:3;flex:1 1 100%;margin:4px 0 2px;white-space:normal}
+#sp{display:none}
+.hbtn{font-size:12px;padding:7px 12px;margin:4px 6px 0 0}
+#blisten{margin-top:4px;font-size:12px;padding:6px 11px 6px 9px}
+#tiles{height:auto;flex-wrap:wrap;margin:6px 0 4px}
+.tile{flex:0 0 calc(50% - 3px);height:62px;margin:0 6px 6px 0}
+.tile:nth-child(even){margin-right:0}
+#main{display:block}
+#hero{width:auto;margin:0 0 8px;display:block}
+#hphoto{height:62vw;min-height:220px}
+#hfact{height:auto;max-height:80px}
+#right{display:block}
+#rot{display:block;overflow:visible}
+#rbird{display:block;padding:10px}
+#rphoto{height:56vw;min-height:200px;flex:none}
+#rhead{flex-wrap:wrap}
+#rname{font-size:20px;white-space:normal;margin-bottom:4px}
+#rfacts{height:auto;max-height:150px}
+#rside{width:auto;border-left:0;border-top:1px solid var(--line);display:block}
+#rsA{max-height:none;display:block}
+#rsB{display:block}
+.rl{height:170px;flex:none}
+.ri{height:32px;font-size:13px}
+.ri.two{height:auto;min-height:32px}
+#chartbox{height:auto;margin-top:8px;padding:8px 10px 12px}
+.hd{height:auto;min-height:16px;flex-wrap:wrap}
+#bubbles{left:8px;right:8px;top:8px;width:auto}
+/* windows become full-screen sheets */
+#dbcard,#nightcard,#wxcard,#setcard,#picard{left:0;top:0;width:100%;height:100%;max-height:100%;margin:0;-webkit-transform:none;transform:none;border-radius:0;border:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 20px}
+#dbclose,#nightclose,#wxclose,#piclose,#setclose,#vclose{width:40px;height:40px;border-radius:20px}
+#dbhead{font-size:20px;padding-right:150px}
+#nighthead,#wxhead,#pihead{font-size:20px}
+#dbnav{right:60px;top:12px}
+#dbnav button{width:40px;height:36px}
+#dbsub{font-size:12px}
+.dbr{flex-wrap:wrap}
+.dbb,.dbq{margin-bottom:6px;padding:8px 12px}
+.dbl,.dbg,.dbst,.pi2,#nightcols{display:block;margin-left:0;margin-right:0}
+.dbl>div,.dbg>div,.dbst div{margin:0 0 12px}
+.pi2>div+div{margin-left:0;margin-top:10px}
+#nightL{width:auto;margin:0 0 12px}
+#nightlist{height:auto;max-height:260px}
+#nightclock svg{width:220px;height:220px}
+.pim{width:50%}
+.wxd{flex-wrap:wrap}
+.wxd>div{flex:0 0 calc(33.33% - 8px)}
+#dbcard .cw{height:210px}
+#dbcard .hmw{height:210px}
+#dblife{max-height:48vh}
+#dbpick{max-height:36vh}
+.dbv{font-size:38px}
+.dbld{padding:50px 0}
+#dbbird{max-width:150px}
+.dwr em{max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow{padding:13px 0}
+/* bird viewer */
+#vcard{left:0;right:0;top:0;bottom:0;border-radius:0;flex-direction:column}
+#vphoto{flex:none;height:36%}
+#vinfo{width:auto;flex:1;min-height:0;padding:14px 14px 20px}
+#vname{font-size:26px}
+}
+@media (min-width:701px) and (max-height:500px){
+#hphoto{height:55vh}
+#rphoto{height:50vh}
+.tile{flex:0 0 calc(25% - 4.5px)}
+.tile:nth-child(even){margin-right:6px}
+.tile:nth-child(4n){margin-right:0}
+#dbcard,#nightcard,#wxcard,#setcard,#picard{padding-left:24px;padding-right:24px}
+.rl{height:150px}
+}
 </style>
 </head>
 <body>
@@ -2427,8 +2505,10 @@ window.bwTest = function (kind) {
 var scr = { rfacts: { touch: 0, hold: 0, end: false } };
 $('rfacts').addEventListener('touchstart', function () { scr.rfacts.touch = new Date().getTime(); }, false);
 var SCROLLABLE = { rlistA: 1, rlistB: 1, rfacts: 1, vinfo: 1, picard: 1, setcard: 1, wxcard: 1, nightlist: 1, nightchips: 1, dbcard: 1, dbpick: 1, dblife: 1 };
+var PHONE = window.matchMedia ? window.matchMedia('(max-width:700px),(max-height:500px)') : { matches: false };
 document.addEventListener('touchmove', function (e) {
   var n = e.target;
+  if (PHONE.matches) { return; }   // phones scroll the whole page
   while (n && n !== document.body) { if (SCROLLABLE[n.id]) { return; } n = n.parentNode; }
   e.preventDefault();
 }, { passive: false });

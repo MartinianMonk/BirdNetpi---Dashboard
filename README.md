@@ -64,6 +64,10 @@ sudo systemctl enable --now bird-dashboard
 
 `PHP_CLI_SERVER_WORKERS=3` stops a slow Wikipedia fetch from blocking page refreshes. Do not use port 8080 if BirdNET-Pi or other services already use it. Recordings are played from BirdNET-Pi's web server on port 80.
 
+## Phones
+
+On a phone (portrait, or any screen under 500 px tall) the page switches to one scrolling column: tiles two across, then the current bird, the new/returning lists and the chart. Windows open full-screen. The iPad layout is unchanged. Keep it on your home network: there is no login.
+
 ## iPad
 
 1. Safari: open `http://<pi-ip>:8090/`
